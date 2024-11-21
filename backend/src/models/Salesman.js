@@ -1,11 +1,10 @@
 const mongoose = require('mongoose');
 
 const SalesmanSchema = new mongoose.Schema({
-    salesmanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Salesman', required: true },
-    year: { type: Number, required: true },
-    totalSales: { type: Number, required: true },
-    customerSatisfaction: { type: Number, required: true },
-    //createdAt: { type: Date, default: Date.now }
+    name: { type: String, required: true },
+    firstname: { type: String, required: true },
+    email: { type: String, required: true },
+    createdAt: { type: Date, default: Date.now },
 });
 
-module.exports = mongoose.model('SalesmanRecord', SalesmanSchema);
+module.exports = mongoose.model('Salesman', SalesmanSchema);

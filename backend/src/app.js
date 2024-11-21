@@ -1,89 +1,90 @@
 /*
-    This file acts as the entrypoint for node.js
- */
-//Imports
+    This file acts as the entry point for Node.js
+*/
+
+// Imports
 const express = require('express');
 const cookieSession = require('cookie-session');
 const multer = require('multer');
 const upload = multer();
-const app = express();
 const crypto = require('crypto');
 const cors = require('cors');
 const mongoose = require('mongoose');
-const bodyParser = require('body-parser');
-const MongoClient = require('mongodb').MongoClient;
 
-//Routes
+const app = express();
+
+// Routes
 const salesman_Routes = require('./routes/salesman');
 const performance_record_Routes = require('./routes/performancerecord');
 
-
+// Environment Setup
 let environment;
-if(process.env.NODE_ENV === 'development'){
+if (process.env.NODE_ENV === 'development') {
     environment = require('../environments/environment.js').default;
-}else{
+} else {
     environment = require('../environments/environment.prod.js').default;
 }
 
 app.set('environment', environment);
-app.use('/api/salesman', salesman_Routes);
-app.use('/api/performancerecord', performance_record_Routes);
-app.use(express.json()); //adds support for json encoded bodies
-app.use(express.urlencoded({extended: true})); //adds support url encoded bodies
-app.use(upload.array()); //adds support multipart/form-data bodies
 
+// Middleware Configuration
+app.use(express.json()); // Adds support for JSON-encoded bodies
+app.use(express.urlencoded({ extended: true })); // Adds support for URL-encoded bodies
 app.use(cookieSession({
     secret: crypto.randomBytes(32).toString('hex'),
     sameSite: false,
     secure: false,
-    httpOnly: false
+    httpOnly: false,
 }));
-
 app.use(cors({
     origin: environment.corsOrigins,
-    credentials: true
+    credentials: true,
 }));
+app.use(upload.array()); // Adds support for multipart/form-data bodies
 
-const apiRouter = require('./routes/api-routes'); //get api-router from routes/api
-app.use('/api', apiRouter); //mount api-router at path "/api"
-// !!!! attention all middlewares, mounted after the router wont be called for any requests
+// Routes (After Middleware)
+app.use('/api/salesman', salesman_Routes);
+app.use('/api/performancerecord', performance_record_Routes);
 
-//preparing database credentials for establishing the connection:
-let db_credentials = '';
-if(environment.db.username){
-    db_credentials = environment.db.username+':'+environment.db.password+'@';
-}
+// Debugging Logs
+console.log('Environment Object:', environment);
+console.log('DB Config:', environment.db);
+console.log('DB URI:', environment.db.uri);
 
+// Database Connection (Using Mongoose)
+mongoose.connect(environment.db.uri, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+})
+    .then(() => {
+        console.log('Connected to MongoDB via Mongoose');
 
-// Verwende die URI aus deiner environment.js-Datei
-const environment = require('./environment'); // Pfad zu deiner environment-Datei
-
-
-//Datenbank-Verbindung
-MongoClient.connect(environment.default.db.uri, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(client => {
-        console.log('Connected to MongoDB');
-        const db = client.db(environment.default.db.name);
-
-        app.set('db', db);
-
-        app.listen(environment.default.port, () => {
-            console.log(`Webserver started on port ${environment.default.port}`);
+        // Start the Server after DB Connection is Ready
+        app.listen(environment.port, () => {
+            console.log(`Webserver started on port ${environment.port}`);
         });
     })
-    .catch(error => console.error('Failed to connect to MongoDB', error));
+    .catch((error) => {
+        console.error('Failed to connect to MongoDB:', error.message);
+    });
 
+// Function to Initialize the Database
+async function initDb() {
+    const User = require("./models/User");
+    const userService = require('./services/user-service');
 
-
-async function initDb(db){
-    if(await db.collection('users').count() < 1){ //if no user exists create admin user
-        const userService = require('./services/user-service');
-        const User = require("./models/User");
-
-        const adminPassword = environment.defaultAdminPassword;
-        await userService.add(db, new User('admin', '', 'admin', '', adminPassword, true));
-
-        console.log('created admin user with password: '+adminPassword);
+    try {
+        const userCount = await mongoose.connection.db.collection('users').countDocuments();
+        if (userCount < 1) {
+            const adminPassword = environment.defaultAdminPassword;
+            await userService.add(new User({
+                username: 'admin',
+                password: adminPassword,
+                role: 'admin',
+            }));
+            console.log(`Created admin user with password: ${adminPassword}`);
+        }
+    } catch (err) {
+        console.error('Error initializing database:', err.message);
     }
 }
-

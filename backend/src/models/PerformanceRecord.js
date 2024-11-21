@@ -5,7 +5,7 @@ const PerformanceRecordSchema = new mongoose.Schema({
     year: { type: Number, required: true },
     totalSales: { type: Number, required: true },
     customerSatisfaction: { type: Number, required: true }, // Score von 1-10
-    //createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: Date.now },
 });
 
 module.exports = mongoose.model('PerformanceRecord', PerformanceRecordSchema);
