@@ -1,18 +1,22 @@
 /*
     This file acts as the entrypoint for node.js
  */
-
+//Imports
 const express = require('express');
 const cookieSession = require('cookie-session');
-
 const multer = require('multer');
 const upload = multer();
 const app = express();
 const crypto = require('crypto');
 const cors = require('cors');
+const mongoose = require('mongoose');
+const bodyParser = require('body-parser');
+const MongoClient = require('mongodb').MongoClient;
 
-const mongodb = require('mongodb');
-const MongoClient = mongodb.MongoClient;
+//Routes
+const salesman_Routes = require('./routes/salesman');
+const performance_record_Routes = require('./routes/performancerecord');
+
 
 let environment;
 if(process.env.NODE_ENV === 'development'){
@@ -22,7 +26,8 @@ if(process.env.NODE_ENV === 'development'){
 }
 
 app.set('environment', environment);
-
+app.use('/api/salesman', salesman_Routes);
+app.use('/api/performancerecord', performance_record_Routes);
 app.use(express.json()); //adds support for json encoded bodies
 app.use(express.urlencoded({extended: true})); //adds support url encoded bodies
 app.use(upload.array()); //adds support multipart/form-data bodies
@@ -49,16 +54,26 @@ if(environment.db.username){
     db_credentials = environment.db.username+':'+environment.db.password+'@';
 }
 
-MongoClient.connect('mongodb://' + db_credentials + environment.db.host + ':' + environment.db.port + '/?authSource='+environment.db.authSource).then(async dbo =>{ //connect to MongoDb
 
-    const db = dbo.db(environment.db.name);
-    await initDb(db); //run initialization function
-    app.set('db',db); //register database in the express app
+// Verwende die URI aus deiner environment.js-Datei
+const environment = require('./environment'); // Pfad zu deiner environment-Datei
 
-    app.listen(environment.port, () => { //start webserver, after database-connection was established
-        console.log('Webserver started.');
-    });
-});
+
+//Datenbank-Verbindung
+MongoClient.connect(environment.default.db.uri, { useNewUrlParser: true, useUnifiedTopology: true })
+    .then(client => {
+        console.log('Connected to MongoDB');
+        const db = client.db(environment.default.db.name);
+
+        app.set('db', db);
+
+        app.listen(environment.default.port, () => {
+            console.log(`Webserver started on port ${environment.default.port}`);
+        });
+    })
+    .catch(error => console.error('Failed to connect to MongoDB', error));
+
+
 
 async function initDb(db){
     if(await db.collection('users').count() < 1){ //if no user exists create admin user
@@ -71,3 +86,4 @@ async function initDb(db){
         console.log('created admin user with password: '+adminPassword);
     }
 }
+
