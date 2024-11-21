@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const PerformanceRecordSchema = new mongoose.Schema({
+const SalesmanSchema = new mongoose.Schema({
     salesmanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Salesman', required: true },
     year: { type: Number, required: true },
     totalSales: { type: Number, required: true },
@@ -8,4 +8,4 @@ const PerformanceRecordSchema = new mongoose.Schema({
     //createdAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model('PerformanceRecord', PerformanceRecordSchema);
+module.exports = mongoose.model('SalesmanRecord', SalesmanSchema);
