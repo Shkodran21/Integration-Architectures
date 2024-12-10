@@ -16,6 +16,7 @@ const app = express();
 // Routes
 const salesman_Routes = require('./routes/salesman-Route');
 const performance_record_Routes = require('./routes/performance-record-Route');
+const opencrx_route = require('./routes/open-crx-Route');
 
 // Environment Setup
 let environment;
@@ -45,6 +46,7 @@ app.use(upload.array()); // Adds support for multipart/form-data bodies
 // Routes (After Middleware)
 app.use('/api/salesman', salesman_Routes);
 app.use('/api/performance-record', performance_record_Routes);
+app.use('/api/opencrx',opencrx_route);
 
 // Debugging Logs
 console.log('Environment Object:', environment);

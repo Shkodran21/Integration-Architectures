@@ -24,6 +24,8 @@ const config = {
             product:'/org.opencrx.kernel.product1/provider/CRX/segment/Standard/product/{id}'
         }
     }
+
 };
+
 
 module.exports = config;
