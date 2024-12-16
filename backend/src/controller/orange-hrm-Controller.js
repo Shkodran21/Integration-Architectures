@@ -1,4 +1,4 @@
-const orangeHrmService = require('../services/orange-hrm-Service');
+const orangeHrmService = require('../services/orange-hrm-service');
 
 class OrangeHrmController {
 

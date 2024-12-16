@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const PerformanceRecordSchema = new mongoose.Schema({
-    sID: { type: Number, ref: 'Salesman', required: true }, // Referenz über sID
+    sid: { type: Number, ref: 'Salesman', required: true }, // Referenz über sid
     year: { type: Number, required: true },
     totalSales: { type: Number, required: true },
     customerSatisfaction: { type: Number, required: true },

@@ -11,7 +11,7 @@ const router = express.Router();
 
 /**
  * @swagger
- * /performance-records:
+ * /performance_records:
  *   get:
  *     summary: "Get all performance records"
  *     description: "Ruft alle Performance-Records ab."
@@ -22,7 +22,7 @@ const router = express.Router();
  *         content:
  *           application/json:
  *             example:
- *               - sID: 123
+ *               - sid: 123
  *                 year: 2023
  *                 totalSales: 50000
  *                 customerSatisfaction: 4.8
@@ -32,14 +32,14 @@ router.get('/', PerformanceController.getAllPerformances);
 
 /**
  * @swagger
- * /performance-records/salesman/{sID}:
+ * /performance_records/salesman/{sid}:
  *   get:
  *     summary: "Get performance records for a specific salesman"
  *     description: "Ruft alle Performance-Records für einen bestimmten Salesman ab."
  *     tags: [Performance Records]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -50,17 +50,17 @@ router.get('/', PerformanceController.getAllPerformances);
  *         content:
  *           application/json:
  *             example:
- *               - sID: 123
+ *               - sid: 123
  *                 year: 2023
  *                 totalSales: 50000
  *                 customerSatisfaction: 4.8
  *                 createdAt: "2023-06-15T14:12:00Z"
  */
-router.get('/salesman/:sID', PerformanceController.getPerformancesBySalesmanSID);
+router.get('/salesman/:sid', PerformanceController.getPerformancesBySalesmansid);
 
 /**
  * @swagger
- * /performance-records:
+ * /performance_records:
  *   post:
  *     summary: "Create a new performance record"
  *     description: "Erstellt einen neuen Performance-Record."
@@ -72,7 +72,7 @@ router.get('/salesman/:sID', PerformanceController.getPerformancesBySalesmanSID)
  *           schema:
  *             type: object
  *             properties:
- *               sID:
+ *               sid:
  *                 type: integer
  *                 example: 123
  *               year:
@@ -92,14 +92,14 @@ router.post('/', PerformanceController.createPerformance);
 
 /**
  * @swagger
- * /performance-records/{sID}/{year}:
+ * /performance_records/{sid}/{year}:
  *   put:
  *     summary: "Update a performance record"
  *     description: "Aktualisiert einen existierenden Performance-Record."
  *     tags: [Performance Records]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -127,18 +127,18 @@ router.post('/', PerformanceController.createPerformance);
  *       200:
  *         description: "Performance-Record erfolgreich aktualisiert."
  */
-router.put('/:sID/:year', PerformanceController.updatePerformance);
+router.put('/:sid/:year', PerformanceController.updatePerformance);
 
 /**
  * @swagger
- * /performance-records/{sID}/{year}:
+ * /performance_records/{sid}/{year}:
  *   delete:
  *     summary: "Delete a single performance record"
- *     description: "Löscht einen bestimmten Performance-Record anhand von sID und Jahr."
+ *     description: "Löscht einen bestimmten Performance-Record anhand von sid und Jahr."
  *     tags: [Performance Records]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -153,18 +153,18 @@ router.put('/:sID/:year', PerformanceController.updatePerformance);
  *       200:
  *         description: "Performance-Record erfolgreich gelöscht."
  */
-router.delete('/:sID/:year', PerformanceController.deleteOnePerformance);
+router.delete('/:sid/:year', PerformanceController.deleteOnePerformance);
 
 /**
  * @swagger
- * /performance-records/{sID}:
+ * /performance_records/{sid}:
  *   delete:
  *     summary: "Delete all performance records for a specific salesman"
  *     description: "Löscht alle Performance-Records für einen bestimmten Salesman."
  *     tags: [Performance Records]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -173,6 +173,6 @@ router.delete('/:sID/:year', PerformanceController.deleteOnePerformance);
  *       200:
  *         description: "Alle Performance-Records für diesen Salesman wurden gelöscht."
  */
-router.delete('/:sID', PerformanceController.deleteManyPerformances);
+router.delete('/:sid', PerformanceController.deleteManyPerformances);
 
 module.exports = router;

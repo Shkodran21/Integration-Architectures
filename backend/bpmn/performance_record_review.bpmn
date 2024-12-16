@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+                  id="Definitions_13z0yt9"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler"
+                  exporterVersion="5.30.0"
+                  modeler:executionPlatform="Camunda Platform"
+                  modeler:executionPlatformVersion="7.22.0">
+
+  <bpmn:process id="Process_0lhqdbw" isExecutable="true">
+    <!-- Start Event -->
+    <bpmn:startEvent id="StartEvent_1" name="Start Performance Process">
+      <bpmn:outgoing>Flow_0kw9a9a</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- Service Task: Fetch Performance Records -->
+    <bpmn:serviceTask id="Activity_1boc49o" name="Fetch Performance Records" camunda:type="external" camunda:topic="fetch-performance-records">
+      <bpmn:incoming>Flow_0kw9a9a</bpmn:incoming>
+      <bpmn:outgoing>Flow_0lr4vjn</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Sequence Flow -->
+    <bpmn:sequenceFlow id="Flow_0kw9a9a" sourceRef="StartEvent_1" targetRef="Activity_1boc49o" />
+
+
+    <!-- User Task: Review Performance Data -->
+    <bpmn:userTask id="Activity_0ovaqoe" name="Review Performance Data" camunda:formKey="embedded:app:bpmn/review-form.html">
+      <bpmn:incoming>Flow_0lr4vjn</bpmn:incoming>
+      <bpmn:outgoing>Flow_0yhptpk</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Sequence Flow -->
+    <bpmn:sequenceFlow id="Flow_0lr4vjn" sourceRef="Activity_1boc49o" targetRef="Activity_0ovaqoe" />
+
+    <!-- Exclusive Gateway -->
+    <bpmn:exclusiveGateway id="Gateway_0d6dqvr" name="Is Total Sales > 5000?">
+      <bpmn:incoming>Flow_0yhptpk</bpmn:incoming>
+      <bpmn:outgoing>Flow_0b6h4g5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1sexgwu</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- Sequence Flow -->
+    <bpmn:sequenceFlow id="Flow_0yhptpk" sourceRef="Activity_0ovaqoe" targetRef="Gateway_0d6dqvr" />
+
+    <!-- Service Task: Log Bonus Request -->
+    <bpmn:serviceTask id="Activity_1hftxp3" name="Log Bonus Request" camunda:type="external" camunda:topic="log-bonus-request">
+      <bpmn:incoming>Flow_0b6h4g5</bpmn:incoming>
+      <bpmn:outgoing>Flow_1e123sd</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Service Task: Notify Admin -->
+    <bpmn:serviceTask id="Activity_07ce2fz" name="Notify Admin" camunda:type="external" camunda:topic="notify-admin">
+      <bpmn:incoming>Flow_1sexgwu</bpmn:incoming>
+      <bpmn:outgoing>Flow_1lvhygw</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Sequence Flows for Gateway -->
+    <bpmn:sequenceFlow id="Flow_0b6h4g5" name="Yes" sourceRef="Gateway_0d6dqvr" targetRef="Activity_1hftxp3" />
+    <bpmn:sequenceFlow id="Flow_1sexgwu" name="No" sourceRef="Gateway_0d6dqvr" targetRef="Activity_07ce2fz" />
+
+    <!-- End Event -->
+    <bpmn:endEvent id="Event_1o5b7eu" name="End Performance Process">
+      <bpmn:incoming>Flow_1e123sd</bpmn:incoming>
+      <bpmn:incoming>Flow_1lvhygw</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Sequence Flows to End Event -->
+    <bpmn:sequenceFlow id="Flow_1e123sd" sourceRef="Activity_1hftxp3" targetRef="Event_1o5b7eu" />
+    <bpmn:sequenceFlow id="Flow_1lvhygw" sourceRef="Activity_07ce2fz" targetRef="Event_1o5b7eu" />
+  </bpmn:process>
+</bpmn:definitions>

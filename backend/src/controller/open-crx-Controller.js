@@ -1,4 +1,4 @@
-const openCrxService = require('../services/open-crx-Service');
+const openCrxService = require('../services/open-crx-service');
 
 class openCrxController {
     static async getAccounts(req, res) {

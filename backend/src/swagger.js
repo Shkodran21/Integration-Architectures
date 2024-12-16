@@ -5,7 +5,7 @@ const doc = {
         title: 'Copilot API',
         description: 'API documentation for the Copilot project',
     },
-    host: 'localhost:8080',
+    host: 'https://localhost:8080',
     schemes: ['http'],
     definitions: {
         SalesOrder: {

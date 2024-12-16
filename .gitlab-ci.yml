@@ -13,6 +13,7 @@ variables:
     - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
       changes:
         - backend/**/*
+        - backend/*
         - .gitlab-ci.yml
 
 .frontend_rules:
@@ -20,6 +21,7 @@ variables:
     - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
       changes:
         - frontend/**/*
+        - frontend/*
         - .gitlab-ci.yml
 
 .node:
@@ -40,8 +42,11 @@ install-dependencies:backend:
     key:
       files:
         - backend/package-lock.json
+        - frontend/package-lock.json
     paths:
       - backend/node_modules
+      - frontend/node_modules
+
 
 unit-test:backend:
   extends: .node
@@ -68,7 +73,7 @@ unit-test:backend:
         - backend/package-lock.json
     paths:
       - backend/node_modules
-    policy: pull
+    policy: pull-push
 
 deploy:backend:
   stage: deploy

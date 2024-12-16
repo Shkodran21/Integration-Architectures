@@ -9,9 +9,9 @@ class SalesmanService {
         }
     }
 
-    async getSalesmanBySID(sID) {
+    async getSalesmanBysid(sid) {
         try {
-            return await Salesman.findOne({ sID }); // Suche über sID
+            return await Salesman.findOne({ sid }); // Suche über sid
         } catch (error) {
             throw new Error('Fehler beim Abrufen des Verkäufers');
         }
@@ -26,17 +26,17 @@ class SalesmanService {
         }
     }
 
-    async updateSalesman(sID, salesmanData) {
+    async updateSalesman(sid, salesmanData) {
         try {
-            return await Salesman.findOneAndUpdate({ sID }, salesmanData, { new: true }); // Update über sID
+            return await Salesman.findOneAndUpdate({ sid }, salesmanData, { new: true }); // Update über sid
         } catch (error) {
             throw new Error('Fehler beim Aktualisieren des Verkäufers');
         }
     }
 
-    async deleteSalesman(sID) {
+    async deleteSalesman(sid) {
         try {
-            return await Salesman.findOneAndDelete({ sID }); // Löschen über sID
+            return await Salesman.findOneAndDelete({ sid }); // Löschen über sid
         } catch (error) {
             throw new Error('Fehler beim Löschen des Verkäufers');
         }

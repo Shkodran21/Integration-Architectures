@@ -22,7 +22,7 @@ const router = express.Router();
  *         content:
  *           application/json:
  *             example:
- *               - sID: 101
+ *               - sid: 101
  *                 name: "Müller"
  *                 firstname: "Hans"
  *                 email: "hans.mueller@example.com"
@@ -32,14 +32,14 @@ router.get('/', SalesmanController.getAllSalesmen);
 
 /**
  * @swagger
- * /salesmen/{sID}:
+ * /salesmen/{sid}:
  *   get:
  *     summary: "Get a specific salesman by ID"
- *     description: "Ruft die Informationen eines bestimmten Salesman über seine sID ab."
+ *     description: "Ruft die Informationen eines bestimmten Salesman über seine sid ab."
  *     tags: [Salesmen]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -50,7 +50,7 @@ router.get('/', SalesmanController.getAllSalesmen);
  *         content:
  *           application/json:
  *             example:
- *               sID: 101
+ *               sid: 101
  *               name: "Müller"
  *               firstname: "Hans"
  *               email: "hans.mueller@example.com"
@@ -58,7 +58,7 @@ router.get('/', SalesmanController.getAllSalesmen);
  *       404:
  *         description: "Salesman nicht gefunden."
  */
-router.get('/:sID', SalesmanController.getSalesmanBySID);
+router.get('/:sid', SalesmanController.getSalesmanBysid);
 
 /**
  * @swagger
@@ -74,7 +74,7 @@ router.get('/:sID', SalesmanController.getSalesmanBySID);
  *           schema:
  *             type: object
  *             properties:
- *               sID:
+ *               sid:
  *                 type: integer
  *                 example: 102
  *               name:
@@ -94,14 +94,14 @@ router.post('/', SalesmanController.createSalesman);
 
 /**
  * @swagger
- * /salesmen/{sID}:
+ * /salesmen/{sid}:
  *   put:
  *     summary: "Update a specific salesman"
  *     description: "Aktualisiert die Informationen eines bestimmten Salesman."
  *     tags: [Salesmen]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -126,18 +126,18 @@ router.post('/', SalesmanController.createSalesman);
  *       200:
  *         description: "Salesman erfolgreich aktualisiert."
  */
-router.put('/:sID', SalesmanController.updateSalesman);
+router.put('/:sid', SalesmanController.updateSalesman);
 
 /**
  * @swagger
- * /salesmen/{sID}:
+ * /salesmen/{sid}:
  *   delete:
  *     summary: "Delete a specific salesman"
  *     description: "Löscht die Daten eines bestimmten Salesman."
  *     tags: [Salesmen]
  *     parameters:
  *       - in: path
- *         name: sID
+ *         name: sid
  *         required: true
  *         description: "Die ID des Salesman"
  *         schema:
@@ -148,6 +148,6 @@ router.put('/:sID', SalesmanController.updateSalesman);
  *       404:
  *         description: "Salesman nicht gefunden."
  */
-router.delete('/:sID', SalesmanController.deleteSalesman);
+router.delete('/:sid', SalesmanController.deleteSalesman);
 
 module.exports = router;

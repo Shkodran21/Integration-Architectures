@@ -10,9 +10,9 @@ const PerformanceService = {
         }
     },
 
-    async getPerformancesBySalesmanSID(sID) {
+    async getPerformancesBySalesmansid(sid) {
         try {
-            return await PerformanceRecord.find({sID}); // Suche über sID
+            return await PerformanceRecord.find({sid}); // Suche über sid
         } catch (err) {
             throw new Error(err.message);
         }
@@ -20,9 +20,9 @@ const PerformanceService = {
 
     async createPerformance(data) {
         try {
-            const salesman = await Salesman.findOne({sID: data.sID}); // Suche nach sID
+            const salesman = await Salesman.findOne({sid: data.sid}); // Suche nach sid
             if (!salesman) {
-                throw new Error('Invalid sID. Salesman does not exist.');
+                throw new Error('Invalid sid. Salesman does not exist.');
             }
             const newPerformance = new PerformanceRecord(data);
             return await newPerformance.save();
@@ -31,15 +31,15 @@ const PerformanceService = {
         }
     },
 
-    async updatePerformance(sID, year, data) {
+    async updatePerformance(sid, year, data) {
         try {
             const updatedPerformance = await PerformanceRecord.findOneAndUpdate(
-                {sID, year}, // Filter nach sID und year
+                {sid, year}, // Filter nach sid und year
                 data,          // Aktualisierungsdaten
                 {new: true}   // Rückgabe des aktualisierten Dokuments
             );
             if (!updatedPerformance) {
-                throw new Error('Performance record not found for the given sID and year');
+                throw new Error('Performance record not found for the given sid and year');
             }
             return updatedPerformance;
         } catch (err) {
@@ -47,11 +47,11 @@ const PerformanceService = {
         }
     },
 
-    async deleteOnePerformance(sID, year) {
+    async deleteOnePerformance(sid, year) {
         try {
-            const deletedPerformance = await PerformanceRecord.findOneAndDelete({sID, year});
+            const deletedPerformance = await PerformanceRecord.findOneAndDelete({sid, year});
             if (!deletedPerformance) {
-                throw new Error('Performance record not found for the given sID and year');
+                throw new Error('Performance record not found for the given sid and year');
             }
             return deletedPerformance;
         } catch (err) {
@@ -59,9 +59,9 @@ const PerformanceService = {
         }
     },
 
-    async deleteManyPerformances(sID) {
+    async deleteManyPerformances(sid) {
         try {
-            const result = await PerformanceRecord.deleteMany({sID});
+            const result = await PerformanceRecord.deleteMany({sid});
             return result.deletedCount; // Gibt die Anzahl der gelöschten Records zurück
         } catch (err) {
             throw new Error(err.message);

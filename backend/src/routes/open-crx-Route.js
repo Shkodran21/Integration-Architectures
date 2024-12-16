@@ -50,7 +50,7 @@ router.get('/salesOrders', openCrxController.getSalesOrders);
 
 
 
-//Route to fetch Positions from sID
+//Route to fetch Positions from sid
 router.get('/positions/:salesOrderId', openCrxController.getPositions);
 
 module.exports = router;

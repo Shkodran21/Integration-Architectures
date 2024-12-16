@@ -10,9 +10,9 @@ class SalesmanController {
         }
     }
 
-    async getSalesmanBySID(req, res) {
+    async getSalesmanBysid(req, res) {
         try {
-            const salesman = await SalesmanService.getSalesmanBySID(req.params.sID);
+            const salesman = await SalesmanService.getSalesmanBysid(req.params.sid);
             if (!salesman) {
                 return res.status(404).json({ message: 'Verkäufer nicht gefunden' });
             }
@@ -33,7 +33,7 @@ class SalesmanController {
 
     async updateSalesman(req, res) {
         try {
-            const salesman = await SalesmanService.updateSalesman(req.params.sID, req.body);
+            const salesman = await SalesmanService.updateSalesman(req.params.sid, req.body);
             if (!salesman) {
                 return res.status(404).json({ message: 'Verkäufer nicht gefunden' });
             }
@@ -45,7 +45,7 @@ class SalesmanController {
 
     async deleteSalesman(req, res) {
         try {
-            const salesman = await SalesmanService.deleteSalesman(req.params.sID);
+            const salesman = await SalesmanService.deleteSalesman(req.params.sid);
             if (!salesman) {
                 return res.status(404).json({ message: 'Verkäufer nicht gefunden' });
             }
