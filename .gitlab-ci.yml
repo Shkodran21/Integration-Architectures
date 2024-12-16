@@ -25,6 +25,7 @@ variables:
 .node:
   image: node:${NODE_VERSION}-alpine
   before_script:
+    - npm install
     - npm config set registry https://sepp-nexus.inf.h-brs.de/repository/npm/
 
 install-dependencies:backend:
