@@ -21,9 +21,9 @@ class openCrxController {
 
     static async getPositions(req, res) {
         try {
-            const { salesOrderId } = req.params; // Extrahiere die salesOrderID aus den URL-Parametern
+            const { salesOrderId } = req.params;
 
-            const positions = await openCrxService.fetch_Positions(salesOrderId); // Übergebe die salesOrderID an den Service
+            const positions = await openCrxService.fetch_Positions(salesOrderId);
             res.status(200).json(positions);
         } catch (error) {
             res.status(500).json({ error: error.message });

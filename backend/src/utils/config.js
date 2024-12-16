@@ -2,8 +2,8 @@ const config = {
     orangeHRM: {
         baseUrl: 'https://sepp-hrm.inf.h-brs.de/symfony/web/index.php/api/v1',
         authUrl: 'https://sepp-hrm.inf.h-brs.de/symfony/web/index.php/oauth/issueToken',
-        clientId: 'your_client_id',
-        clientSecret: 'your_client_secret',
+        clientId: 'api_oauth_id',
+        clientSecret: 'oauth_secret',
         username: 'to123',
         password: '*Safb02da42Demo$',
         endpoints: {

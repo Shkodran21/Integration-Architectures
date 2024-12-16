@@ -10,13 +10,19 @@ const upload = multer();
 const crypto = require('crypto');
 const cors = require('cors');
 const mongoose = require('mongoose');
+const swaggerUi = require('swagger-ui-express');
+const swaggerFile = require('./swagger-output.json');
 
 const app = express();
+
+// Swagger-Dokumentation verfügbar machen
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerFile));
 
 // Routes
 const salesman_Routes = require('./routes/salesman-Route');
 const performance_record_Routes = require('./routes/performance-record-Route');
 const opencrx_route = require('./routes/open-crx-Route');
+const orangehrm_route = require('./routes/orange-hrm-Route');
 
 // Environment Setup
 let environment;
@@ -47,6 +53,7 @@ app.use(upload.array()); // Adds support for multipart/form-data bodies
 app.use('/api/salesman', salesman_Routes);
 app.use('/api/performance-record', performance_record_Routes);
 app.use('/api/opencrx',opencrx_route);
+app.use('/api/orangehrm',orangehrm_route);
 
 // Debugging Logs
 console.log('Environment Object:', environment);

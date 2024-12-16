@@ -2,134 +2,146 @@ const axios = require('axios');
 const config = require('../utils/config');
 
 class openCrxService {
+    // Methode zum Abrufen von Accounts
     static async fetch_Accounts() {
         try {
-            // API-Aufruf
+            console.log('Fetching Accounts...');
             const response = await axios.get(`${config.openCRX.baseUrl}${config.openCRX.endpoints.accounts}`, {
                 auth: {
-                    username: 'guest',
-                    password: 'guest',
-                },
-            });
-
-            // Antwort-Daten (JSON)
-            const accounts = response.data.objects || []; // 'objects' ist ein Beispiel; passe es an, falls die Struktur anders ist
-
-            // Filterung der relevanten Attribute
-            const filteredAccounts = accounts.map(account => ({
-                governmentId: account.governmentId || null,
-                fullName: account.fullName || null,
-                vcard: account.vcard || null,
-                accountRating: account.accountRating || null,
-            }));
-
-            return filteredAccounts;
-        } catch (error) {
-            console.error('Error fetching or filtering accounts:', error.message);
-            throw error; // Fehler weiterwerfen
-        }
-    }
-
-
-    static async fetch_SalesOrders() {
-        try {
-            // API-Aufruf
-            const response = await axios.get(`${config.openCRX.baseUrl}${config.openCRX.endpoints.salesOrders}`,
-                {
-                    auth: {
-                        username: "guest",
-                        password: "guest",
-                    },
-                }
-            );
-
-            // SalesOrder-Daten aus der JSON-Antwort extrahieren
-            const salesOrders = response.data.objects || []; // Passe an, falls die JSON-Struktur anders ist
-
-            // Gefilterte SalesOrder-Daten
-            const filteredSalesOrders = salesOrders.map((salesOrder) => ({
-                identity: salesOrder.identity,
-                name: salesOrder.name || null,
-                contractNumber: salesOrder.contractNumber || null,
-                totalAmount: salesOrder.totalAmount || null,
-                totalAmountIncludingTax: salesOrder.totalAmountIncludingTax || null,
-                totalTaxAmount: salesOrder.totalTaxAmount || null,
-                customer: salesOrder.customer?.href || null,
-                salesRep: salesOrder.salesRep?.href || null,
-                contractState: salesOrder.contractState || null,
-                contractCurrency: salesOrder.contractCurrency || null,
-                pricingState: salesOrder.pricingState || null,
-                modifiedAt: salesOrder.modifiedAt || null,
-                createdAt: salesOrder.createdAt || null,
-            }));
-
-            return filteredSalesOrders;
-        } catch (error) {
-            console.error("Error fetching or filtering sales orders:", error.message);
-            throw error; // Fehler weiterwerfen
-        }
-    }
-
-    static async getFilteredPositions(salesOrderId) {
-        const response = await axios.get(
-            `${config.openCRX.baseUrl}${config.openCRX.endpoints.position.replace('{id}', salesOrderId)}`,
-            {
-                auth: {
                     username: config.openCRX.auth.username,
                     password: config.openCRX.auth.password,
                 },
             });
-        // Optional: Filterung der Daten
-        return response.data.objects.map(position => ({
-            productId: position.productId,
-            quantity: position.quantity,
-            pricePerUnit: position.pricePerUnit,
-        }));
-    }
 
-    static async fetch_Positions(salesOrderId) {
-        try {
-            // Erstelle die URL mit der salesOrderID
-            const url = `${config.openCRX.baseUrl}/org.opencrx.kernel.contract1/provider/CRX/segment/Standard/salesOrder/${salesOrderId}/position`;
-
-            // API-Aufruf
-            const response = await axios.get(url, {
-                auth: {
-                    username: config.openCRX.auth.username,
-                    password: config.openCRX.auth.password,
-                },
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
-
-            // Antwortdaten extrahieren und filtern
-            const positions = response.data.objects || [];
-            const filteredPositions = positions.map((position) => ({
-                name: position.name || null,
-                productDescription: position.productDescription || null,
-                pricePerUnit: parseFloat(position.pricePerUnit) || null,
-                quantity: parseFloat(position.quantity) || null,
-                amount: parseFloat(position.amount) || null,
-                baseAmount: parseFloat(position.baseAmount) || null,
-                taxAmount: parseFloat(position.taxAmount) || null,
-                discountAmount: parseFloat(position.discountAmount) || null,
-                quantityBackOrdered: parseFloat(position.quantityBackOrdered) || null,
-                quantityShipped: parseFloat(position.quantityShipped) || null,
-                pricingState: position.pricingState || null,
-                modifiedAt: position.modifiedAt || null,
-                createdAt: position.createdAt || null,
-                product: position.product?.href || null,
-                positionNumber: position.positionNumber || null,
-            }));
-
-            return filteredPositions;
+            const accounts = response.data.objects || [];
+            return openCrxService.filterAccounts(accounts);
         } catch (error) {
-            console.error("Error fetching or filtering positions:", error.message);
+            console.error('Error fetching accounts:', error.message);
             throw error;
         }
     }
 
+    static filterAccounts(accounts) {
+        console.log('Filtering Accounts...');
+        return accounts.map(account => ({
+            governmentId: account.governmentId || null,
+            fullName: account.fullName || null,
+            vcard: account.vcard || null,
+            accountRating: account.accountRating || null,
+        }));
+    }
+
+    // Methode zum Abrufen von Sales Orders
+    static async fetch_SalesOrders() {
+        try {
+            //console.log('Fetching Sales Orders...');
+            const response = await axios.get(`${config.openCRX.baseUrl}${config.openCRX.endpoints.salesOrders}`, {
+                auth: {
+                    username: config.openCRX.auth.username,
+                    password: config.openCRX.auth.password,
+                },
+            });
+
+            const salesOrders = response.data.objects || [];
+            return await openCrxService.filterSalesOrders(salesOrders);
+        } catch (error) {
+            console.error("Error fetching sales orders:", error.message);
+            throw error;
+        }
+    }
+
+    // Methode zum Abrufen von Positionen
+    static async fetch_Positions(salesOrderHref) {
+        const positionsHref = `${salesOrderHref}/position`;
+        //console.log(`Fetching Positions for Sales Order: ${positionsHref}`);
+
+        const response = await axios.get(positionsHref, {
+            auth: {
+                username: config.openCRX.auth.username,
+                password: config.openCRX.auth.password,
+            },
+        });
+
+        const positions = response.data.objects || [];
+        //console.log('Positions Response:', positions);
+
+        // Produktinformationen hinzufügen
+        return Promise.all(
+            positions.map(async position => {
+                const productDetails = await openCrxService.fetchLinkedResource(position.product?.['@href']);
+                return {
+                    identity: position.identity,
+                    productDescription: position.productDescription || null,
+                    quantity: parseFloat(position.quantity) || null,
+                    pricePerUnit: parseFloat(position.pricePerUnit) || null,
+                    amount: parseFloat(position.amount) || null,
+                    product: productDetails || { name: 'Unknown Product', productNumber: 'Unknown', description: 'Unknown' },
+                };
+            })
+        );
+    }
+
+    // Hilfsmethode zum Auflösen von HREF-Links
+    static async fetchLinkedResource(href) {
+        if (!href) return null;
+
+        try {
+            console.log(`Fetching Linked Resource from: ${href}`);
+            const response = await axios.get(href, {
+                auth: {
+                    username: config.openCRX.auth.username,
+                    password: config.openCRX.auth.password,
+                },
+            });
+
+            return {
+                name: response.data.name || response.data.fullName || 'Unknown',
+                productNumber: response.data.productNumber || null,
+                description: response.data.description || null,
+                governmentId: response.data.governmentId || null,
+            };
+        } catch (error) {
+            console.error(`Error fetching linked resource: ${error.message}`);
+            return null;
+        }
+    }
+
+    // Filter-Methode für Sales Orders mit salesRep, customer und Positionen
+    static async filterSalesOrders(salesOrders) {
+        console.log('Starting to filter Sales Orders...');
+        return Promise.all(salesOrders.map(async salesOrder => {
+            let customerDetails = null;
+            let salesmanDetails  = null;
+
+            // Customer filtern
+            if (salesOrder.customer?.['@href']) {
+                customerDetails = await openCrxService.fetchLinkedResource(salesOrder.customer['@href']);
+            } else {
+                console.log(`No customer HREF found for Sales Order ${salesOrder.identity}`);
+            }
+
+            // SalesRep filtern
+            if (salesOrder.salesRep?.['@href']) {
+                salesmanDetails = await openCrxService.fetchLinkedResource(salesOrder.salesRep['@href']);
+            } else {
+                console.log(`No salesRep HREF found for Sales Order ${salesOrder.identity}`);
+            }
+
+            // Positionen abrufen
+            const positions = await openCrxService.fetch_Positions(salesOrder['@href']);
+
+            return {
+                identity: salesOrder.identity,
+                name: salesOrder.name || null,
+                contractNumber: salesOrder.contractNumber || null,
+                totalAmount: salesOrder.totalAmount || null,
+                customer: customerDetails || { name: 'Unknown Customer', governmentId: 'Unknown' },
+                salesman: salesmanDetails || { name: 'Unknown Salesman', governmentId: 'Unknown' },
+                createdAt: salesOrder.createdAt || null,
+                positions: positions,
+            };
+        }));
+    }
 }
 
 module.exports = openCrxService;

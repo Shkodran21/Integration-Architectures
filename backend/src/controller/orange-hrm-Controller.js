@@ -1,45 +1,26 @@
-const axios = require('axios');
-const config = require('../utils/config');
+const orangeHrmService = require('../services/orange-hrm-Service');
 
-class orangeHrmController {
+class OrangeHrmController {
 
-    static async getBearerToken() {
+    static async getBearerToken(req, res) {
         try {
-            const response = await axios.post(config.orangeHRM.authUrl, {
-                grant_type: 'password',
-                client_id: config.orangeHRM.clientId,
-                client_secret: config.orangeHRM.clientSecret,
-                username: config.orangeHRM.username,
-                password: config.orangeHRM.password,
-            });
-            return response.data.access_token;
+            const token = await orangeHrmService.getBearerToken();
+            res.status(200).json({token});
         } catch (error) {
-            console.error('Bearer Token could not be fetched!', error.message);
-            throw error;
+            console.error('Error in controller while fetching Bearer Token:', error.message);
+            res.status(500).json({error: 'Failed to fetch Bearer Token'});
         }
     }
 
-    static async fetchEmployees() {
+    static async fetchEmployees(req, res) {
         try {
-            const token = await orangeHrmController.getBearerToken();
-            const response = await axios.get(`${config.orangeHRM.baseUrl}${config.orangeHRM.endpoints.employees}`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-            return response.data;
+            const employees = await orangeHrmService.fetchEmployees();
+            res.status(200).json(employees);
         } catch (error) {
-            console.log('Employees could not be fetched!',error.message);
-            throw error;
+            console.error('Error in controller while fetching employees:', error.message);
+            res.status(500).json({ error: 'Failed to fetch employees' });
         }
     }
 }
 
-
-
-module.exports= orangeHrmController;
-
-
-
-
+module.exports = OrangeHrmController;
