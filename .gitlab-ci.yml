@@ -27,7 +27,6 @@ variables:
 .node:
   image: node:${NODE_VERSION}-alpine
   before_script:
-    - npm install
     - npm config set registry https://sepp-nexus.inf.h-brs.de/repository/npm/
 
 install-dependencies:backend:
@@ -42,10 +41,8 @@ install-dependencies:backend:
     key:
       files:
         - backend/package-lock.json
-        - frontend/package-lock.json
     paths:
       - backend/node_modules
-      - frontend/node_modules
 
 
 unit-test:backend:
@@ -73,7 +70,7 @@ unit-test:backend:
         - backend/package-lock.json
     paths:
       - backend/node_modules
-    policy: pull-push
+    policy: pull
 
 deploy:backend:
   stage: deploy
