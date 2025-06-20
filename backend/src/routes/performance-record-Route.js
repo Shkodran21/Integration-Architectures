@@ -19,14 +19,6 @@ const router = express.Router();
  *     responses:
  *       200:
  *         description: "Liste aller Performance-Records."
- *         content:
- *           application/json:
- *             example:
- *               - sid: 123
- *                 year: 2023
- *                 totalSales: 50000
- *                 customerSatisfaction: 4.8
- *                 createdAt: "2023-06-15T14:12:00Z"
  */
 router.get('/', PerformanceController.getAllPerformances);
 
@@ -47,14 +39,6 @@ router.get('/', PerformanceController.getAllPerformances);
  *     responses:
  *       200:
  *         description: "Performance-Records für den gegebenen Salesman."
- *         content:
- *           application/json:
- *             example:
- *               - sid: 123
- *                 year: 2023
- *                 totalSales: 50000
- *                 customerSatisfaction: 4.8
- *                 createdAt: "2023-06-15T14:12:00Z"
  */
 router.get('/salesman/:sid', PerformanceController.getPerformancesBySalesmansid);
 
@@ -63,7 +47,7 @@ router.get('/salesman/:sid', PerformanceController.getPerformancesBySalesmansid)
  * /performance_records:
  *   post:
  *     summary: "Create a new performance record"
- *     description: "Erstellt einen neuen Performance-Record."
+ *     description: "Erstellt einen neuen Performance-Record. Berechnet automatisch Bonuswerte."
  *     tags: [Performance Records]
  *     requestBody:
  *       required: true
@@ -84,6 +68,9 @@ router.get('/salesman/:sid', PerformanceController.getPerformancesBySalesmansid)
  *               customerSatisfaction:
  *                 type: number
  *                 example: 4.8
+ *               remarks:
+ *                 type: string
+ *                 example: "Sehr gute Kundenbindung im Q4"
  *     responses:
  *       201:
  *         description: "Performance-Record erfolgreich erstellt."
@@ -95,19 +82,17 @@ router.post('/', PerformanceController.createPerformance);
  * /performance_records/{sid}/{year}:
  *   put:
  *     summary: "Update a performance record"
- *     description: "Aktualisiert einen existierenden Performance-Record."
+ *     description: "Aktualisiert einen existierenden Performance-Record mit automatischer Bonusneuberechnung."
  *     tags: [Performance Records]
  *     parameters:
  *       - in: path
  *         name: sid
  *         required: true
- *         description: "Die ID des Salesman"
  *         schema:
  *           type: integer
  *       - in: path
  *         name: year
  *         required: true
- *         description: "Das Jahr des Performance-Records"
  *         schema:
  *           type: integer
  *     requestBody:
@@ -119,10 +104,13 @@ router.post('/', PerformanceController.createPerformance);
  *             properties:
  *               totalSales:
  *                 type: number
- *                 example: 55000
+ *                 example: 60000
  *               customerSatisfaction:
  *                 type: number
  *                 example: 4.9
+ *               remarks:
+ *                 type: string
+ *                 example: "Rekordjahr für Neukunden"
  *     responses:
  *       200:
  *         description: "Performance-Record erfolgreich aktualisiert."
@@ -140,13 +128,11 @@ router.put('/:sid/:year', PerformanceController.updatePerformance);
  *       - in: path
  *         name: sid
  *         required: true
- *         description: "Die ID des Salesman"
  *         schema:
  *           type: integer
  *       - in: path
  *         name: year
  *         required: true
- *         description: "Das Jahr des Performance-Records"
  *         schema:
  *           type: integer
  *     responses:
@@ -166,7 +152,6 @@ router.delete('/:sid/:year', PerformanceController.deleteOnePerformance);
  *       - in: path
  *         name: sid
  *         required: true
- *         description: "Die ID des Salesman"
  *         schema:
  *           type: integer
  *     responses:

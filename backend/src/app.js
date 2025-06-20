@@ -13,9 +13,10 @@ const mongoose = require('mongoose');
 const swaggerUi = require('swagger-ui-express');
 const swaggerFile = require('./swagger-output.json');
 
+/*
 // Start Camunda Worker
 require("./services/camunda-worker");
-
+*/
 const app = express();
 
 // Swagger-Dokumentation verfügbar machen

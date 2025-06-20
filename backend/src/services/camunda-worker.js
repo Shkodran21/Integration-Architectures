@@ -1,4 +1,4 @@
-const { Client, logger } = require("camunda-external-task-client-js");
+/*const { Client, logger } = require("camunda-external-task-client-js");
 
 // Konfiguration für den Camunda-Worker
 const config = { baseUrl: "http://localhost:8080/engine-rest", use: logger };
@@ -53,3 +53,5 @@ client.subscribe("notify-admin", async ({ task, taskService }) => {
         console.error("Error in notify-admin:", error);
     }
 });
+
+*/

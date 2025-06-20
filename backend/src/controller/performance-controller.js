@@ -7,15 +7,13 @@ const PerformanceController = {
         try {
             console.log("Starting BPMN process: Fetch, Review, and Log Performance Records");
 
-            // Step 1: Fetch performance records
             const performanceRecords = await PerformanceService.fetchPerformanceRecords();
 
-            // Step 2: Review (Simuliert: Entscheide, ob ein Bonus berechtigt ist)
             for (const record of performanceRecords) {
                 if (record.totalSales > 5000) {
-                    await LogService.logBonusRequest(record); // Loggen des Bonus
+                    await LogService.logBonusRequest(record);
                 } else {
-                    await NotificationService.notifyAdmin(record); // Benachrichtigung bei Ablehnung
+                    await NotificationService.notifyAdmin(record);
                 }
             }
 
@@ -23,6 +21,31 @@ const PerformanceController = {
         } catch (error) {
             console.error("Error in BPMN process:", error.message);
             res.status(500).send("BPMN Process failed");
+        }
+    },
+
+    async createPerformance(req, res) {
+        try {
+            const data = req.body;
+
+            // Bonusberechnung
+            const bonusFromSatisfaction = data.customerSatisfaction * 1000;
+            const bonusFromSales = data.totalSales * 0.01;
+            const totalBonus = bonusFromSatisfaction + bonusFromSales;
+
+            // Daten erweitern
+            const enrichedData = {
+                ...data,
+                bonusFromSatisfaction,
+                bonusFromSales,
+                totalBonus
+            };
+
+            const result = await PerformanceService.createPerformance(enrichedData);
+            res.status(201).json(result);
+        } catch (error) {
+            console.error("Error creating performance record:", error.message);
+            res.status(500).json({ error: error.message });
         }
     }
 };
