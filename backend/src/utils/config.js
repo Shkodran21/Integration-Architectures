@@ -12,7 +12,7 @@ const config = {
         }
     },
     openCRX: {
-        baseUrl: 'https://sepp-crm.inf.h-brs.de/opencrx-rest-CRX',
+        baseUrl: 'https://sepp-crm.inf.h-brs.de/opencrx-rest-CRX/',
         auth: {
             username: 'guest',
             password: 'guest'

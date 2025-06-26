@@ -69,8 +69,14 @@ mongoose.connect(environment.db.uri, {
     useNewUrlParser: true,
     useUnifiedTopology: true,
 })
-    .then(() => {
+    .then(async () => {
         console.log('Connected to MongoDB via Mongoose');
+
+        const runInitialSync = require('./init/initial-data-sync');
+        if (environment.syncOnStart) {
+            await runInitialSync(); // Sync ausführen, bevor Server startet
+        }
+
 
         // Start the Server after DB Connection is Ready
         app.listen(environment.port, () => {

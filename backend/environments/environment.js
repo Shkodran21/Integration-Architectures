@@ -14,9 +14,8 @@ const environment = {
             return `mongodb://${this.username}:${this.password}@${this.host}:${this.port}/${this.name}?authSource=${this.authSource}`;
         }
     },
-    corsOrigins: [
-        'http://localhost:4200'
-    ]
+    corsOrigins: ['http://localhost:4200'],
+    syncOnStart: true
 };
 
 console.log(environment.db.uri);

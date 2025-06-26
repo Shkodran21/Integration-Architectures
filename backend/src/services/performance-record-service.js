@@ -2,6 +2,7 @@ const PerformanceRecord = require('../models/performance-record-model');
 const Salesman = require('../models/salesman-model');
 
 const PerformanceService = {
+
     async getAllPerformances() {
         try {
             return await PerformanceRecord.find();
@@ -25,7 +26,6 @@ const PerformanceService = {
                 throw new Error('Invalid sid. Salesman does not exist.');
             }
 
-            // Bonusberechnung (reproduzierbar)
             const bonusFromSatisfaction = data.customerSatisfaction * 1000;
             const bonusFromSales = data.totalSales * 0.01;
             const totalBonus = bonusFromSatisfaction + bonusFromSales;
@@ -45,28 +45,46 @@ const PerformanceService = {
 
     async updatePerformance(sid, year, data) {
         try {
-            // Bestehenden Eintrag suchen, um aktuelle Werte zu haben
-            const existing = await PerformanceRecord.findOne({ sid, year });
-            if (!existing) throw new Error('Performance record not found for the given sid and year');
+            let record = await PerformanceRecord.findOne({ sid, year });
 
-            // Entweder neue Werte verwenden (wenn übergeben) oder bestehende aus DB
-            const updatedCustomerSatisfaction = data.customerSatisfaction ?? existing.customerSatisfaction;
-            const updatedTotalSales = data.totalSales ?? existing.totalSales;
+            if (!record) {
+                console.log(`Kein Eintrag für SID ${sid}, Jahr ${year} – Neuer wird erstellt`);
 
-            // Bonusberechnung auf Basis der gültigen Daten (immer aktuell!)
-            data.bonusFromSatisfaction = updatedCustomerSatisfaction * 1000;
-            data.bonusFromSales = updatedTotalSales * 0.01;
-            data.totalBonus = data.bonusFromSatisfaction + data.bonusFromSales;
+                const bonusFromSatisfaction = data.customerSatisfaction * 1000;
+                const bonusFromSales = data.totalSales * 0.01;
+                const totalBonus = bonusFromSatisfaction + bonusFromSales;
 
-            // Update durchführen
-            const updatedPerformance = await PerformanceRecord.findOneAndUpdate(
-                { sid, year },
-                data,
-                { new: true }
-            );
+                record = new PerformanceRecord({
+                    sid,
+                    year,
+                    customerSatisfaction: data.customerSatisfaction,
+                    totalSales: data.totalSales,
+                    bonusFromSatisfaction,
+                    bonusFromSales,
+                    totalBonus,
+                });
 
-            return updatedPerformance;
+                await record.save();
+                return record;
+            }
+
+            const updatedCustomerSatisfaction = data.customerSatisfaction ?? record.customerSatisfaction;
+            const updatedTotalSales = data.totalSales ?? record.totalSales;
+
+            const bonusFromSatisfaction = updatedCustomerSatisfaction * 1000;
+            const bonusFromSales = updatedTotalSales * 0.01;
+            const totalBonus = bonusFromSatisfaction + bonusFromSales;
+
+            record.customerSatisfaction = updatedCustomerSatisfaction;
+            record.totalSales = updatedTotalSales;
+            record.bonusFromSatisfaction = bonusFromSatisfaction;
+            record.bonusFromSales = bonusFromSales;
+            record.totalBonus = totalBonus;
+
+            await record.save();
+            return record;
         } catch (err) {
+            console.error("Fehler beim Update/Insert eines Performance-Datensatzes:", err.message);
             throw new Error(err.message);
         }
     },
