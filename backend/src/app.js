@@ -8,11 +8,10 @@ const path = require('path');
 
 const app = express();
 
-/* ===== Swagger: NUR openapi.json (manuell gepflegt) ===== */
+/* ===== Swagger: ===== */
 const openapiSpec = require('./openapi.json');
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { explorer: true }));
 
-// Optional: openapi.json auch direkt ausliefern (hilfreich für Diff/Downloads)
 app.get('/openapi.json', (_req, res) => {
     res.json(openapiSpec);
 });
@@ -36,9 +35,6 @@ app.set('environment', environment);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ⚠️ Multer NICHT global aktivieren (sonst fängt es alle Requests ab).
-// Falls du Uploads brauchst, binde Multer NUR in den betroffenen Routen ein.
-// Beispiel in einer Route: router.post('/upload', upload.array('files'), handler);
 
 // Session
 app.use(cookieSession({
@@ -60,8 +56,6 @@ app.use('/api/performance-record', performanceRecordRoutes);
 app.use('/api/opencrx', opencrxRoutes);
 app.use('/api/orangehrm', orangehrmRoutes);
 
-/* ===== Healthcheck (optional, nützlich) ===== */
-app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 
 /* ===== Debug Logs ===== */
 console.log('Environment Object:', environment);
