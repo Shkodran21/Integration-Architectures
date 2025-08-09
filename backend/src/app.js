@@ -39,9 +39,9 @@ app.use(express.urlencoded({ extended: true }));
 // Session
 app.use(cookieSession({
     secret: crypto.randomBytes(32).toString('hex'),
-    sameSite: false,    // in Prod: 'lax' oder 'strict' erwägen
-    secure: false,      // in Prod: true hinter HTTPS
-    httpOnly: true,     // true ist sicherer
+    sameSite: false,
+    secure: false,
+    httpOnly: true,
 }));
 
 // CORS
@@ -83,7 +83,7 @@ mongoose.connect(environment.db.uri, {
         console.error('Failed to connect to MongoDB:', error.message);
     });
 
-/* ===== DB-Init (optional) ===== */
+/* ===== DB-Init ===== */
 async function initDb() {
     const User = require("./models/User");
     const userService = require('./services/user-service');
