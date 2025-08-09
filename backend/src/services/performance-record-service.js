@@ -1,37 +1,52 @@
 const PerformanceRecord = require('../models/performance-record-model');
 const Salesman = require('../models/salesman-model');
 
-const PerformanceService = {
+// === Money utils ===
+const toMoney = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+const SAT_FACTOR = 50;           // € pro Punkt
+const SALES_FACTOR = 0.05;       // 5% des Umsatzes
+
+function computeBonuses(customerSatisfaction = 0, totalSales = 0) {
+    // Rohrechnung
+    const rawSat  = customerSatisfaction * SAT_FACTOR;
+    const rawSale = totalSales * SALES_FACTOR;
+    const rawTot  = rawSat + rawSale;
+
+    // Sauber runden
+    const bonusFromSatisfaction = toMoney(rawSat);
+    const bonusFromSales        = toMoney(rawSale);
+    // wichtig: total aus den gerundeten Teilbeträgen bilden, dann erneut runden
+    const totalBonus            = toMoney(bonusFromSatisfaction + bonusFromSales);
+
+    return { bonusFromSatisfaction, bonusFromSales, totalBonus };
+}
+
+
+const PerformanceService = {
     async getAllPerformances() {
-        try {
-            return await PerformanceRecord.find();
-        } catch (err) {
-            throw new Error(err.message);
-        }
+        try { return await PerformanceRecord.find(); }
+        catch (err) { throw new Error(err.message); }
     },
 
     async getPerformancesBySalesmansid(sid) {
-        try {
-            return await PerformanceRecord.find({ sid });
-        } catch (err) {
-            throw new Error(err.message);
-        }
+        try { return await PerformanceRecord.find({ sid }); }
+        catch (err) { throw new Error(err.message); }
     },
 
     async createPerformance(data) {
         try {
             const salesman = await Salesman.findOne({ sid: data.sid });
-            if (!salesman) {
-                throw new Error('Invalid sid. Salesman does not exist.');
-            }
+            if (!salesman) throw new Error('Invalid sid. Salesman does not exist.');
 
-            const bonusFromSatisfaction = data.customerSatisfaction * 1000;
-            const bonusFromSales = data.totalSales * 0.01;
-            const totalBonus = bonusFromSatisfaction + bonusFromSales;
+            const cs = data.customerSatisfaction ?? 0;
+            const ts = data.totalSales ?? 0;
+            const { bonusFromSatisfaction, bonusFromSales, totalBonus } = computeBonuses(cs, ts);
 
             const newPerformance = new PerformanceRecord({
                 ...data,
+                customerSatisfaction: cs,
+                totalSales: ts,
                 bonusFromSatisfaction,
                 bonusFromSales,
                 totalBonus
@@ -47,39 +62,31 @@ const PerformanceService = {
         try {
             let record = await PerformanceRecord.findOne({ sid, year });
 
+            // Werte bestimmen (übergebene > bestehende > 0)
+            const cs = (data.customerSatisfaction ?? record?.customerSatisfaction ?? 0);
+            const ts = (data.totalSales ?? record?.totalSales ?? 0);
+            const { bonusFromSatisfaction, bonusFromSales, totalBonus } = computeBonuses(cs, ts);
+
             if (!record) {
-                console.log(`Kein Eintrag für SID ${sid}, Jahr ${year} – Neuer wird erstellt`);
-
-                const bonusFromSatisfaction = data.customerSatisfaction * 1000;
-                const bonusFromSales = data.totalSales * 0.01;
-                const totalBonus = bonusFromSatisfaction + bonusFromSales;
-
                 record = new PerformanceRecord({
-                    sid,
-                    year,
-                    customerSatisfaction: data.customerSatisfaction,
-                    totalSales: data.totalSales,
+                    sid, year,
+                    customerSatisfaction: cs,
+                    totalSales: ts,
                     bonusFromSatisfaction,
                     bonusFromSales,
                     totalBonus,
                 });
-
+                if ('remarks' in data) record.remarks = data.remarks;
                 await record.save();
                 return record;
             }
 
-            const updatedCustomerSatisfaction = data.customerSatisfaction ?? record.customerSatisfaction;
-            const updatedTotalSales = data.totalSales ?? record.totalSales;
-
-            const bonusFromSatisfaction = updatedCustomerSatisfaction * 1000;
-            const bonusFromSales = updatedTotalSales * 0.01;
-            const totalBonus = bonusFromSatisfaction + bonusFromSales;
-
-            record.customerSatisfaction = updatedCustomerSatisfaction;
-            record.totalSales = updatedTotalSales;
+            record.customerSatisfaction = cs;
+            record.totalSales = ts;
             record.bonusFromSatisfaction = bonusFromSatisfaction;
             record.bonusFromSales = bonusFromSales;
             record.totalBonus = totalBonus;
+            if ('remarks' in data) record.remarks = data.remarks;
 
             await record.save();
             return record;
@@ -92,9 +99,7 @@ const PerformanceService = {
     async deleteOnePerformance(sid, year) {
         try {
             const deletedPerformance = await PerformanceRecord.findOneAndDelete({ sid, year });
-            if (!deletedPerformance) {
-                throw new Error('Performance record not found for the given sid and year');
-            }
+            if (!deletedPerformance) throw new Error('Performance record not found for the given sid and year');
             return deletedPerformance;
         } catch (err) {
             throw new Error(err.message);
