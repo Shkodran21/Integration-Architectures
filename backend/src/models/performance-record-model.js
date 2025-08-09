@@ -7,18 +7,15 @@ const PerformanceRecordSchema = new mongoose.Schema({
     customerSatisfaction: { type: Number, required: true }, // Skala von 0.0 bis 5.0
 
     // Bonus basierend auf Kundenzufriedenheit:
-    // Formel: bonusFromSatisfaction = customerSatisfaction * 1000
-    // Beispiel: 4.8 * 1000 = 4800
+    // Formel: bonusFromSatisfaction = customerSatisfaction * 50
     bonusFromSatisfaction: { type: Number, required: true },
 
     // Bonus basierend auf Gesamtumsatz:
-    // Formel: bonusFromSales = totalSales * 0.01
-    // Beispiel: 50000 * 0.01 = 500
+    // Formel: bonusFromSales = totalSales * 0.05
     bonusFromSales: { type: Number, required: true },
 
     // Gesamtbonus: Summe der Einzelboni
     // Formel: totalBonus = bonusFromSatisfaction + bonusFromSales
-    // Beispiel: 4800 + 500 = 5300
     totalBonus: { type: Number, required: true },
 
     // Manuelle Anmerkungen durch HR oder CEO zur Berechnung

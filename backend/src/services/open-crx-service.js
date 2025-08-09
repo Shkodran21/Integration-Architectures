@@ -4,8 +4,6 @@
     const fs = require("fs");
 
     class OpenCRXService {
-
-        // Methode zum Abrufen von Accounts
         static async fetch_Accounts() {
             try {
                 console.log('Fetching Accounts...');
@@ -34,7 +32,6 @@
             }));
         }
 
-        // Methode zum Abrufen von Sales Orders
         static async fetch_SalesOrders() {
             try {
                 //console.log('Fetching Sales Orders...');
@@ -53,7 +50,7 @@
             }
         }
 
-        // Methode zum Abrufen von Positionen
+
         static async fetch_Positions(salesOrderHref) {
             const positionsHref = `${salesOrderHref}/position`;
             //console.log(`Fetching Positions for Sales Order: ${positionsHref}`);
@@ -113,7 +110,6 @@
             }
         }
 
-        // Filter-Methode für Sales Orders mit salesRep, customer und Positionen
         static async filterSalesOrders(salesOrders) {
             console.log('Starting to filter Sales Orders...');
             return Promise.all(salesOrders.map(async salesOrder => {

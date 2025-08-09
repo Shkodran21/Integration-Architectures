@@ -1,4 +1,3 @@
-// models/salesman-model.js
 const mongoose = require('mongoose');
 
 const SupervisorSchema = new mongoose.Schema({
