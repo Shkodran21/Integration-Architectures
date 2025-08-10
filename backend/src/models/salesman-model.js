@@ -29,7 +29,7 @@ SalesmanSchema.index({ sid: 1 }, { unique: true });
 SalesmanSchema.index({ isSalesman: 1 });
 SalesmanSchema.index({ role: 1 });
 
-// fullName auto
+
 SalesmanSchema.pre('save', function(next) {
     if (!this.fullName) {
         const parts = [this.firstName, this.lastName].filter(Boolean);

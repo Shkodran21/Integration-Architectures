@@ -1,4 +1,5 @@
 const openCrxService = require('../services/open-crx-service');
+const config = require('../utils/config');
 
 class openCrxController {
     static async getAccounts(req, res) {
@@ -23,7 +24,16 @@ class openCrxController {
         try {
             const { salesOrderId } = req.params;
 
-            const positions = await openCrxService.fetch_Positions(salesOrderId);
+            if (!salesOrderId || /[\/:]/.test(salesOrderId)) {
+                return res.status(400).json({
+                    error: 'salesOrderId muss die reine UUID sein (z.B. 9DTSXR06DLHPM0EBHQA5MAZ7J)'
+                });
+            }
+
+            const salesOrderHref =
+                `${config.openCRX.baseUrl}org.opencrx.kernel.contract1/provider/CRX/segment/Standard/salesOrder/${salesOrderId}`;
+
+            const positions = await openCrxService.fetch_Positions(salesOrderHref);
             res.status(200).json(positions);
         } catch (error) {
             res.status(500).json({ error: error.message });
