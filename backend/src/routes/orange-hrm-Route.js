@@ -2,46 +2,18 @@ const express = require('express');
 const OrangeHrmController = require('../controller/orange-hrm-Controller');
 const { syncSalesmenFromOrangeHRM } = require('../services/orangehrm-sync-service');
 
-
 const router = express.Router();
 
-
-/**
- * @swagger
- * /orangehrm/employees:
- *   get:
- *     summary: "Fetch Employees from OrangeHRM"
- *     description: "Ruft alle Mitarbeiter aus OrangeHRM ab."
- *     responses:
- *       200:
- *         description: "Liste der Mitarbeiter."
- *         content:
- *           application/json:
- *             example:
- *               - id: "EMP123"
- *                 fullName: "Jane Doe"
- *                 department: "IT"
- *                 email: "jane.doe@example.com"
- */
-
-// Endpoint for fetching employees
+// GET employees
 router.get('/employees', OrangeHrmController.fetchEmployees);
-// Route to fetch Bearer Token
+
+// GET token
 router.get('/token', OrangeHrmController.getBearerToken);
 
+// POST bonus
+router.post('/bonus', OrangeHrmController.pushBonus);
 
-/**
- * @swagger
- * /orangehrm/sync-salesmen:
- *   post:
- *     summary: "Sync Salesmen from OrangeHRM"
- *     description: "Holt Mitarbeiter aus OrangeHRM und upsertet sie in die lokale 'salesman'-Collection."
- *     responses:
- *       200:
- *         description: "Sync erfolgreich."
- */
-
-// Upsert-Sync der Salesmen aus OrangeHRM
+// POST sync-salesmen
 router.post('/sync-salesmen', async (req, res) => {
     try {
         const result = await syncSalesmenFromOrangeHRM();

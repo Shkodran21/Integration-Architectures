@@ -11,16 +11,15 @@ const app = express();
 /* ===== Swagger: ===== */
 const openapiSpec = require('./openapi.json');
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { explorer: true }));
-
-app.get('/openapi.json', (_req, res) => {
-    res.json(openapiSpec);
-});
+app.get('/openapi.json', (_req, res) => { res.json(openapiSpec); });
 
 /* ===== Routes ===== */
 const employeesRouter = require('./routes/salesman-Route');
 const performanceRecordRoutes = require('./routes/performance-record-Route');
 const opencrxRoutes = require('./routes/open-crx-Route');
 const orangehrmRoutes = require('./routes/orange-hrm-Route');
+// ✅ API-Routen (inkl. /api/login)
+const apiRoutes = require('./routes/api-routes');
 
 /* ===== Environment Setup ===== */
 let environment;
@@ -34,7 +33,6 @@ app.set('environment', environment);
 /* ===== Middleware ===== */
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
 
 // Session
 app.use(cookieSession({
@@ -55,7 +53,8 @@ app.use('/employees', employeesRouter);
 app.use('/api/performance-record', performanceRecordRoutes);
 app.use('/api/opencrx', opencrxRoutes);
 app.use('/api/orangehrm', orangehrmRoutes);
-
+// ✅ Hier wird /api (u. a. /api/login) eingebunden
+app.use('/api', apiRoutes);
 
 /* ===== Debug Logs ===== */
 console.log('Environment Object:', environment);
@@ -69,6 +68,13 @@ mongoose.connect(environment.db.uri, {
 })
     .then(async () => {
         console.log('Connected to MongoDB via Mongoose');
+
+        // ✅ DB-Handle in Express ablegen, damit auth-api -> req.app.get("db") funktioniert
+        const db = mongoose.connection.db;
+        app.set('db', db);
+
+        // ✅ Admin-Seed einmalig (über userService, Funktionalität bleibt erhalten)
+        await initDb(db);
 
         const runInitialSync = require('./init/initial-data-sync');
         if (environment.syncOnStart) {
@@ -84,20 +90,27 @@ mongoose.connect(environment.db.uri, {
     });
 
 /* ===== DB-Init ===== */
-async function initDb() {
+async function initDb(db) {
     const User = require("./models/User");
     const userService = require('./services/user-service');
 
     try {
-        const userCount = await mongoose.connection.db.collection('users').countDocuments();
+        const userCount = await db.collection('users').countDocuments();
         if (userCount < 1) {
             const adminPassword = environment.defaultAdminPassword;
-            await userService.add(new User({
+
+            // Admin-User über das bestehende Model/Service anlegen
+            const adminUser = new User({
                 username: 'admin',
-                password: adminPassword,
-                role: 'admin',
-            }));
-            console.log(`Created admin user with password: ${adminPassword}`);
+                firstname: 'Admin',
+                lastname: 'User',
+                email: 'admin@example.com',
+                password: adminPassword,  // Hashing übernimmt userService.add
+                isAdmin: true
+            });
+
+            await userService.add(db, adminUser);
+            console.log('Created default admin user (username: admin).');
         }
     } catch (err) {
         console.error('Error initializing database:', err.message);

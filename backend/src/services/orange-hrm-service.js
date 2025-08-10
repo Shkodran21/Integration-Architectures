@@ -1,17 +1,28 @@
 const axios = require('axios');
 const config = require('../utils/config');
-const OrangeHrmController = require('../controller/orange-hrm-Controller'); // Importing the token-fetching service
+const OrangeHrmController = require('../controller/orange-hrm-Controller');
 
 class OrangeHrmService {
     static async getBearerToken() {
         try {
-            const response = await axios.post(config.orangeHRM.authUrl, {
-                grant_type: 'password',
-                client_id: config.orangeHRM.clientId,
-                client_secret: config.orangeHRM.clientSecret,
-                username: config.orangeHRM.username,
-                password: config.orangeHRM.password,
-            });
+            const params = new URLSearchParams();
+            params.append('grant_type', 'password');
+            params.append('client_id', config.orangeHRM.clientId);
+            params.append('client_secret', config.orangeHRM.clientSecret);
+            params.append('username', config.orangeHRM.username);
+            params.append('password', config.orangeHRM.password);
+
+            const response = await axios.post(
+                config.orangeHRM.authUrl,
+                params.toString(),
+                {
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'Accept': 'application/json',
+                    },
+                    // timeout: 10000,
+                }
+            );
 
             if (response.data && response.data.access_token) {
                 return response.data.access_token;
@@ -19,26 +30,26 @@ class OrangeHrmService {
                 throw new Error('Bearer token not found in response.');
             }
         } catch (error) {
-            console.error('Error fetching Bearer Token:', error.message);
+            console.error('Error fetching Bearer Token:', error.response?.data || error.message);
             throw error;
         }
     }
 
     static async fetchEmployees() {
         try {
-            // Fetch the Bearer Token dynamically
             const token = await OrangeHrmService.getBearerToken();
 
-            // Make the request for employees
-            const response = await axios.get(`${config.orangeHRM.baseUrl}${config.orangeHRM.endpoints.employees}`, {
-                headers: {
-                    Authorization: `Bearer ${token}` // Use the Bearer Token
+            const response = await axios.get(
+                `${config.orangeHRM.baseUrl}${config.orangeHRM.endpoints.employees}`,
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                    // timeout: 10000,
                 }
-            });
+            );
 
-            // Return the data (filtered, if necessary)
             const employees = response.data.data || [];
             const filteredEmployees = employees.map(employee => ({
+                code: employee.code || null, // <-- neu hinzugefügt
                 firstName: employee.firstName || null,
                 lastName: employee.lastName || null,
                 employeeId: employee.employeeId || null,
@@ -52,10 +63,64 @@ class OrangeHrmService {
                 })) || null,
             }));
 
+
             return filteredEmployees;
         } catch (error) {
-            console.error('Error fetching employees:', error.message);
+            console.error('Error fetching employees:', error.response?.data || error.message);
             throw error;
+        }
+    }
+
+    /**
+     * Bonus nach OrangeHRM schreiben.
+     * @param {number|string} employeeId - OrangeHRM-Employee-ID (nicht sid!)
+     * @param {number} year
+     * @param {number} valueEUR - Gesamtbonus in EUR (z. B. totalBonus)
+     * @returns {Promise<{ok:boolean, status:number, data:any}|{skipped:true, reason:string}>}
+     */
+    static async pushBonus(employeeId, year, valueEUR) {
+        // optionaler Schalter in deiner config
+        if (config.orangeHRM.pushBonus === false) {
+            return { skipped: true, reason: 'pushBonus disabled via config' };
+        }
+
+        const token = await OrangeHrmService.getBearerToken();
+        const form = new URLSearchParams();
+        form.append('year', String(year));
+        form.append('value', String(valueEUR));
+
+        const bonusPath = config.orangeHRM.endpoints.bonus.replace('{id}', employeeId);
+        const url = `${config.orangeHRM.baseUrl}${bonusPath}`;
+
+
+
+        const doPost = async (bearer) => axios.post(
+            url,
+            form.toString(),
+            {
+                headers: {
+                    'Authorization': `Bearer ${bearer}`,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json',
+                },
+                // timeout: 10000,
+            }
+        );
+
+        try {
+            const res = await doPost(token);
+            return { ok: true, status: res.status, data: res.data };
+        } catch (err) {
+            // Token abgelaufen? Einmal refresh & retry
+            if (err.response && err.response.status === 401) {
+                const fresh = await OrangeHrmService.getBearerToken();
+                const res = await doPost(fresh);
+                return { ok: true, status: res.status, data: res.data };
+            }
+            // andere Fehler mit Payload nach außen reichen
+            const status = err.response?.status;
+            const data = err.response?.data;
+            throw new Error(`OrangeHRM pushBonus failed${status ? ` (${status})` : ''}: ${JSON.stringify(data) || err.message}`);
         }
     }
 }

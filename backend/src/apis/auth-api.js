@@ -42,3 +42,13 @@ exports.isLoggedIn = function (req, res){
         res.send({loggedIn: false});
     }
 }
+
+exports.login = function (req, res){
+    const db = req.app.get('db');
+    if (!db) {                      // nur zu Debug-Zwecken
+        console.error('Login: app.get("db") ist undefined');
+    }
+    userService.verify(db, req.body)
+        .then(user => { authService.authenticate(req.session, user); res.send('login successful'); })
+        .catch(err => { console.error('Login error:', err?.message || err); res.status(401).send('login failed'); });
+};
