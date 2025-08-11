@@ -63,7 +63,6 @@ class OrangeHrmService {
                 })) || null,
             }));
 
-
             return filteredEmployees;
         } catch (error) {
             console.error('Error fetching employees:', error.response?.data || error.message);
@@ -72,27 +71,38 @@ class OrangeHrmService {
     }
 
     /**
-     * Bonus nach OrangeHRM schreiben.
-     * @param {number|string} employeeId - OrangeHRM-Employee-ID (nicht sid!)
-     * @param {number} year
+     * Bonus nach OrangeHRM schreiben (CEO-Writeback).
+     * @param {number|string} employeeId - OrangeHRM-Employee-ID (String empfohlen)
+     * @param {number} year  - Leistungsjahr
      * @param {number} valueEUR - Gesamtbonus in EUR (z. B. totalBonus)
      * @returns {Promise<{ok:boolean, status:number, data:any}|{skipped:true, reason:string}>}
      */
     static async pushBonus(employeeId, year, valueEUR) {
-        // optionaler Schalter in deiner config
+
         if (config.orangeHRM.pushBonus === false) {
             return { skipped: true, reason: 'pushBonus disabled via config' };
         }
 
+
+        const empId = String(employeeId ?? '').trim();
+        if (!empId) throw new Error('pushBonus: employeeId is required');
+
+        const yr = Number.parseInt(year, 10);
+        if (!Number.isFinite(yr)) throw new Error('pushBonus: year must be a number');
+
+        // sauber auf 2 Nachkommastellen runden
+        const toMoney = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+        const amount = toMoney(valueEUR);
+
         const token = await OrangeHrmService.getBearerToken();
+
+
         const form = new URLSearchParams();
-        form.append('year', String(year));
-        form.append('value', String(valueEUR));
+        form.append('year', String(yr));
+        form.append('value', String(amount));
 
-        const bonusPath = config.orangeHRM.endpoints.bonus.replace('{id}', employeeId);
+        const bonusPath = config.orangeHRM.endpoints.bonus.replace('{id}', empId);
         const url = `${config.orangeHRM.baseUrl}${bonusPath}`;
-
-
 
         const doPost = async (bearer) => axios.post(
             url,
@@ -111,13 +121,13 @@ class OrangeHrmService {
             const res = await doPost(token);
             return { ok: true, status: res.status, data: res.data };
         } catch (err) {
-            // Token abgelaufen? Einmal refresh & retry
+
             if (err.response && err.response.status === 401) {
                 const fresh = await OrangeHrmService.getBearerToken();
                 const res = await doPost(fresh);
                 return { ok: true, status: res.status, data: res.data };
             }
-            // andere Fehler mit Payload nach außen reichen
+
             const status = err.response?.status;
             const data = err.response?.data;
             throw new Error(`OrangeHRM pushBonus failed${status ? ` (${status})` : ''}: ${JSON.stringify(data) || err.message}`);

@@ -6,7 +6,7 @@ const SupervisorSchema = new mongoose.Schema({
 }, { _id: false });
 
 const SalesmanSchema = new mongoose.Schema({
-    // Einheitliche Fach-ID (OpenCRX governmentId / Orange code)
+    // Einheitliche Fach-ID (OpenCRX governmentId = OrangeHRM code)
     sid: { type: Number, required: [true, 'sid ist erforderlich'] },
 
     // Für OrangeHRM-Writeback (technische ID der Orange-API)
@@ -36,7 +36,6 @@ SalesmanSchema.index({ employeeId: 1 }, { unique: true, sparse: true }); // empl
 SalesmanSchema.index({ isSalesman: 1 });
 SalesmanSchema.index({ role: 1 });
 
-// Fullname befüllen
 SalesmanSchema.pre('save', function(next) {
     if (!this.fullName) {
         const parts = [this.firstName, this.lastName].filter(Boolean);

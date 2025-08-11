@@ -1,4 +1,3 @@
-// backend/src/models/performance-record-model.js
 const mongoose = require('mongoose');
 
 const ApprovalInfoSchema = new mongoose.Schema({

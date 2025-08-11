@@ -1,40 +1,36 @@
 const PerformanceRecord = require('../models/performance-record-model');
 const Salesman = require('../models/salesman-model');
+const OrangeHrmService = require('../services/orange-hrm-service');
 
 // === Money utils ===
 const toMoney = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-const SAT_FACTOR = 50;           // € pro Punkt
-const SALES_FACTOR = 0.05;       // 5% des Umsatzes
+const SAT_FACTOR = 50;     // € pro Punkt
+const SALES_FACTOR = 0.05; // 5% des Umsatzes
 
 function computeBonuses(customerSatisfaction = 0, totalSales = 0) {
-    // Rohrechnung
     const rawSat  = customerSatisfaction * SAT_FACTOR;
     const rawSale = totalSales * SALES_FACTOR;
-    const rawTot  = rawSat + rawSale;
-
-    // Sauber runden
     const bonusFromSatisfaction = toMoney(rawSat);
     const bonusFromSales        = toMoney(rawSale);
-    // wichtig: total aus den gerundeten Teilbeträgen bilden, dann erneut runden
     const totalBonus            = toMoney(bonusFromSatisfaction + bonusFromSales);
-
     return { bonusFromSatisfaction, bonusFromSales, totalBonus };
 }
 
-// --- Helper: gemeinsame Pipeline zum Joinen & Projizieren
+// --- Aggregation: Performance + Salesman-Infos für UI/Join
 function aggregatePerformances(match = {}) {
     return PerformanceRecord.aggregate([
         { $match: match },
         {
             $lookup: {
-                from: 'salesmen',                 // <- Mongoose-Collection-Name für Salesman
+                from: 'salesmen',
                 let: { perfSid: '$sid' },
                 pipeline: [
                     { $match: { $expr: { $eq: ['$sid', '$$perfSid'] } } },
                     { $project: {
                             _id: 0,
                             sid: 1,
+                            employeeId: 1,
                             fullName: 1,
                             role: 1,
                             email: 1,
@@ -63,8 +59,9 @@ function aggregatePerformances(match = {}) {
                 createdAt: 1,
                 updatedAt: 1,
 
-                // Zusatzfelder aus Salesman:
+                // Zusatz aus Salesman
                 employeeSid: '$employee.sid',
+                employeeId: '$employee.employeeId',
                 employeeFullName: '$employee.fullName',
                 employeeRole: '$employee.role',
                 employeeEmail: '$employee.email',
@@ -74,25 +71,18 @@ function aggregatePerformances(match = {}) {
     ]);
 }
 
-
-
 const PerformanceService = {
-    async getAllPerformances() {
-        try {
-            return await aggregatePerformances({});
-        } catch (err) {
-            throw new Error(err.message);
-        }
+    // Filter optional: ?stage=PENDING_CEO
+    async getAllPerformances(filter = {}) {
+        const match = {};
+        if (filter.stage) match.stage = String(filter.stage);
+        return aggregatePerformances(match);
     },
 
     async getPerformancesBySalesmansid(sid) {
-        try {
-            const numSid = Number(sid);
-            if (Number.isNaN(numSid)) throw new Error('sid must be a number');
-            return await aggregatePerformances({ sid: numSid });
-        } catch (err) {
-            throw new Error(err.message);
-        }
+        const numSid = Number(sid);
+        if (Number.isNaN(numSid)) throw new Error('sid must be a number');
+        return aggregatePerformances({ sid: numSid });
     },
 
     async createPerformance(data) {
@@ -121,16 +111,17 @@ const PerformanceService = {
 
     async updatePerformance(sid, year, data) {
         try {
-            let record = await PerformanceRecord.findOne({ sid, year });
+            const numSid = Number(sid);
+            const numYear = Number(year);
+            let record = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
 
-            // Werte bestimmen (übergebene > bestehende > 0)
             const cs = (data.customerSatisfaction ?? record?.customerSatisfaction ?? 0);
             const ts = (data.totalSales ?? record?.totalSales ?? 0);
             const { bonusFromSatisfaction, bonusFromSales, totalBonus } = computeBonuses(cs, ts);
 
             if (!record) {
                 record = new PerformanceRecord({
-                    sid, year,
+                    sid: numSid, year: numYear,
                     customerSatisfaction: cs,
                     totalSales: ts,
                     bonusFromSatisfaction,
@@ -158,54 +149,56 @@ const PerformanceService = {
     },
 
     async deleteOnePerformance(sid, year) {
-        try {
-            const deletedPerformance = await PerformanceRecord.findOneAndDelete({ sid, year });
-            if (!deletedPerformance) throw new Error('Performance record not found for the given sid and year');
-            return deletedPerformance;
-        } catch (err) {
-            throw new Error(err.message);
-        }
+        const numSid = Number(sid);
+        const numYear = Number(year);
+        const deleted = await PerformanceRecord.findOneAndDelete({ sid: numSid, year: numYear });
+        if (!deleted) throw new Error('Performance record not found for the given sid and year');
+        return deleted;
     },
 
     async deleteManyPerformances(sid) {
-        try {
-            const result = await PerformanceRecord.deleteMany({ sid });
-            return result.deletedCount;
-        } catch (err) {
-            throw new Error(err.message);
-        }
+        const numSid = Number(sid);
+        const result = await PerformanceRecord.deleteMany({ sid: numSid });
+        return result.deletedCount;
     },
 
+    /**
+     * CEO-Approve:
+     * - setzt stage=APPROVED (idempotent)
+     * - lookup employeeId via Salesman(sid)
+     * - push Bonus zu OrangeHRM
+     * - speichert Push-Metadaten (success/failed)
+     */
     async approveByCeo(sid, year, { byUserId = 'ceo', comment = '' } = {}) {
-        // Record finden
-        const doc = await PerformanceRecord.findOne({ sid: Number(sid), year: Number(year) });
-        if (!doc) {
-            throw new Error('Performance record not found for the given sid and year');
-        }
-        if (doc.stage === 'APPROVED') {
-            return doc; // idempotent
-        }
-        if (doc.stage === 'REJECTED') {
-            throw new Error('Record already rejected');
-        }
+        const numSid = Number(sid);
+        const numYear = Number(year);
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found for the given sid and year');
 
-        // Freigabe merken
+        if (doc.stage === 'REJECTED') throw new Error('Record already rejected');
+
+        // Approve + Audit
         doc.stage = 'APPROVED';
-        doc.ceoApproval = {
-            byUserId,
-            byRole: 'CEO',     // für späteren RBAC/Anzeige
-            at: new Date(),
-            comment
-        };
+        doc.ceoApproval = { byUserId, byRole: 'CEO', at: new Date(), comment };
+        await doc.save(); // idempotent genug – stage bleibt APPROVED
 
-        // Erst speichern, dann nach OrangeHRM pushen
-        await doc.save();
+        // employeeId holen (Writeback)
+        const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();
+        if (!sm || !sm.employeeId) {
+            // Push nicht möglich → Status auf FAILED setzen, aber Approval bleibt bestehen
+            doc.orangeHrm = {
+                ...(doc.orangeHrm || {}),
+                lastPushedAt: new Date(),
+                lastPushedAmount: doc.totalBonus,
+                lastPushStatus: 'FAILED',
+                lastPushResponse: { error: 'employeeId missing for this salesman – run Orange sync' }
+            };
+            await doc.save();
+            return doc;
+        }
 
         try {
-            // In deinem Service existiert pushBonus(employeeId, year, value)
-            // employeeId == sid (so ist es im Projekt gemappt)
-            const resp = await OrangeHrmService.pushBonus(doc.sid, doc.year, doc.totalBonus);
-
+            const resp = await OrangeHrmService.pushBonus(String(sm.employeeId), numYear, doc.totalBonus);
             doc.orangeHrm = {
                 lastPushedAt: new Date(),
                 lastPushedAmount: doc.totalBonus,
@@ -214,7 +207,6 @@ const PerformanceService = {
             };
             await doc.save();
         } catch (e) {
-            // Fehler protokollieren, aber Approval bleibt bestehen
             doc.orangeHrm = {
                 ...(doc.orangeHrm || {}),
                 lastPushedAt: new Date(),
@@ -223,9 +215,31 @@ const PerformanceService = {
                 lastPushResponse: { error: e?.message }
             };
             await doc.save();
-            // optional: throw weitergeben, wenn du im Controller 500 senden willst
         }
 
+        return doc;
+    },
+
+    /**
+     * Re-Push: Bonus erneut zu Orange senden (z. B. nach Sync/Fehler)
+     */
+    async pushToOrange(sid, year) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found for the given sid and year');
+
+        const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();
+        if (!sm || !sm.employeeId) throw new Error('employeeId missing for this salesman');
+
+        const resp = await OrangeHrmService.pushBonus(String(sm.employeeId), numYear, doc.totalBonus);
+        doc.orangeHrm = {
+            lastPushedAt: new Date(),
+            lastPushedAmount: doc.totalBonus,
+            lastPushStatus: 'SUCCESS',
+            lastPushResponse: resp
+        };
+        await doc.save();
         return doc;
     },
 };
