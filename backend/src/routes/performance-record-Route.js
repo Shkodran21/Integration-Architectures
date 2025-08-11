@@ -1,5 +1,6 @@
 const express = require('express');
 const PerformanceController = require('../controller/performance-record-controller');
+const { checkAuthorization } = require('../middlewares/auth-middleware');
 
 const router = express.Router();
 
@@ -20,5 +21,8 @@ router.delete('/:sid/:year', PerformanceController.deleteOnePerformance);
 
 // DELETE /api/performance-record/:sid
 router.delete('/:sid', PerformanceController.deleteManyPerformances);
+
+// POST /api/performance-record/:sid/:year/approve  (only CEO)
+router.post('/:sid/:year/approve', checkAuthorization(true), PerformanceController.approveByCeo);
 
 module.exports = router;

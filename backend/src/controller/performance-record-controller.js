@@ -12,13 +12,13 @@ const PerformanceController = {
 
     async getPerformancesBySalesmansid(req, res) {
         try {
-            const performances = await PerformanceService.getPerformancesBySalesmansid(req.params.sid);
-            if (performances.length === 0) {
-                return res.status(404).json({message: 'No performance records found for this salesman'});
-            }
+            const sid = Number(req.params.sid);
+            if (Number.isNaN(sid)) return res.status(400).json({ error: 'sid must be a number' });
+            const performances = await PerformanceService.getPerformancesBySalesmansid(sid);
+            if (!performances.length) return res.status(404).json({ message: 'No performance records found for this salesman' });
             res.json(performances);
         } catch (err) {
-            res.status(500).json({error: err.message});
+            res.status(500).json({ error: err.message });
         }
     },
 
@@ -42,8 +42,7 @@ const PerformanceController = {
         } catch (err) {
             res.status(400).json({error: err.message});
         }
-    }
-    ,
+    },
 
     async deleteOnePerformance(req, res) {
         try {
@@ -72,6 +71,18 @@ const PerformanceController = {
             res.json({message: `${deletedCount} performance records deleted successfully`});
         } catch (err) {
             res.status(500).json({error: err.message});
+        }
+    },
+
+    async approveByCeo(req, res) {
+        try {
+            const { sid, year } = req.params;
+            const comment = req.body?.comment || '';
+            const byUserId = req.session?.user?.username || 'ceo';
+            const doc = await PerformanceService.approveByCeo(sid, year, { byUserId, comment });
+            res.json(doc);
+        } catch (err) {
+            res.status(400).json({ error: err.message });
         }
     },
 

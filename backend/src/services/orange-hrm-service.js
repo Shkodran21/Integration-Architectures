@@ -49,7 +49,7 @@ class OrangeHrmService {
 
             const employees = response.data.data || [];
             const filteredEmployees = employees.map(employee => ({
-                code: employee.code || null, // <-- neu hinzugefügt
+                code: employee.code || null,
                 firstName: employee.firstName || null,
                 lastName: employee.lastName || null,
                 employeeId: employee.employeeId || null,
