@@ -76,6 +76,41 @@ const PerformanceController = {
         }
     },
 
+    async recomputeSalesBonus(req, res) {
+        try {
+            const sid  = Number(req.params.sid);
+            const year = Number(req.params.year);
+            const doc = await PerformanceService.recomputeSalesBonus(sid, year);
+            res.json({
+                record: doc,
+                totals: { sales: doc.bonusFromSales ?? 0, social: doc.bonusFromSatisfaction ?? 0, total: doc.pendingTotal }
+            });
+        } catch (err) {
+            res.status(400).json({ error: err.message });
+        }
+    },
+
+    async setCustomerSatisfaction(req, res) {
+        try {
+            const sid  = Number(req.params.sid);
+            const year = Number(req.params.year);
+            const { value, comment } = req.body || {};
+            if (typeof value !== 'number' || value < 0) return res.status(400).json({ error: 'value must be a non-negative number' });
+
+            const user = req.session?.user || { username: 'system', isAdmin: true };
+            const role = user.role || (user.isAdmin ? 'CEO' : 'HR');
+            const doc = await PerformanceService.setCustomerSatisfaction(sid, year,
+                {value, byUserId: String(user.username || 'admin'), byRole: role, comment: comment || ''});
+
+            res.json({
+                record: doc,
+                totals: { sales: doc.bonusFromSales ?? 0, social: doc.bonusFromSatisfaction ?? 0, total: doc.pendingTotal }
+            });
+        } catch (err) {
+            res.status(400).json({ error: err.message });
+        }
+    },
+
     async approveByCeo(req, res) {
         try {
             const { sid, year } = req.params;

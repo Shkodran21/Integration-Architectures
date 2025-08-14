@@ -1,20 +1,19 @@
 const PerformanceRecord = require('../models/performance-record-model');
 const Salesman = require('../models/salesman-model');
 const OrangeHrmService = require('../services/orange-hrm-service');
+const OpenCRXService = require('../services/open-crx-service'); //
 
-// === Money utils ===
+const SAT_FACTOR   = 50;      // € pro Punkt (wie ursprünglich)
+const SALES_FACTOR = 0.05;    // 5% vom Umsatz
+
 const toMoney = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-const SAT_FACTOR = 50;     // € pro Punkt
-const SALES_FACTOR = 0.05; // 5% des Umsatzes
+function computeSalesBonus(totalSales = 0) {
+    return toMoney((totalSales || 0) * SALES_FACTOR);
+}
 
-function computeBonuses(customerSatisfaction = 0, totalSales = 0) {
-    const rawSat  = customerSatisfaction * SAT_FACTOR;
-    const rawSale = totalSales * SALES_FACTOR;
-    const bonusFromSatisfaction = toMoney(rawSat);
-    const bonusFromSales        = toMoney(rawSale);
-    const totalBonus            = toMoney(bonusFromSatisfaction + bonusFromSales);
-    return { bonusFromSatisfaction, bonusFromSales, totalBonus };
+function computeSocialBonus(satisfaction = 0) {
+    return toMoney((satisfaction || 0) * SAT_FACTOR);
 }
 
 // --- Aggregation: Performance + Salesman-Infos für UI/Join
@@ -41,6 +40,13 @@ function aggregatePerformances(match = {}) {
             }
         },
         { $unwind: { path: '$employee', preserveNullAndEmptyArrays: true } },
+        { $addFields: {
+                pendingTotal: { $add: [
+                        { $ifNull: ['$bonusFromSales', 0] },
+                        { $ifNull: ['$bonusFromSatisfaction', 0] }
+                    ] }
+            } },
+
         {
             $project: {
                 _id: 1,
@@ -53,6 +59,7 @@ function aggregatePerformances(match = {}) {
                 totalBonus: 1,
                 remarks: 1,
                 stage: 1,
+                pendingTotal: 1,
                 approved: 1,
                 ceoApproval: 1,
                 orangeHrm: 1,
@@ -90,17 +97,20 @@ const PerformanceService = {
             const salesman = await Salesman.findOne({ sid: data.sid });
             if (!salesman) throw new Error('Invalid sid. Salesman does not exist.');
 
-            const cs = data.customerSatisfaction ?? 0;
-            const ts = data.totalSales ?? 0;
-            const { bonusFromSatisfaction, bonusFromSales, totalBonus } = computeBonuses(cs, ts);
+            const sid  = Number(data.sid);
+            const year = Number(data.year);
+            const ts   = Number(data.totalSales ?? 0);
 
             const newPerformance = new PerformanceRecord({
-                ...data,
-                customerSatisfaction: cs,
+                sid,
+                year,
                 totalSales: ts,
-                bonusFromSatisfaction,
-                bonusFromSales,
-                totalBonus
+                customerSatisfaction: null,
+                bonusFromSales: computeSalesBonus(ts),
+                bonusFromSatisfaction: 0,
+                totalBonus: null,
+                remarks: typeof data.remarks === 'string' ? data.remarks : '',
+                stage: 'DRAFT'
             });
 
             return await newPerformance.save();
@@ -109,36 +119,40 @@ const PerformanceService = {
         }
     },
 
+
     async updatePerformance(sid, year, data) {
         try {
-            const numSid = Number(sid);
+            const numSid  = Number(sid);
             const numYear = Number(year);
+
             let record = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
 
-            const cs = (data.customerSatisfaction ?? record?.customerSatisfaction ?? 0);
-            const ts = (data.totalSales ?? record?.totalSales ?? 0);
-            const { bonusFromSatisfaction, bonusFromSales, totalBonus } = computeBonuses(cs, ts);
+            // Nur Sales & Remarks dürfen hier geändert werden (Satisfaction NICHT!)
+            const ts = Number(data.totalSales ?? record?.totalSales ?? 0);
 
             if (!record) {
                 record = new PerformanceRecord({
-                    sid: numSid, year: numYear,
-                    customerSatisfaction: cs,
+                    sid: numSid,
+                    year: numYear,
+                    customerSatisfaction: null,
                     totalSales: ts,
-                    bonusFromSatisfaction,
-                    bonusFromSales,
-                    totalBonus,
+                    bonusFromSales: computeSalesBonus(ts),
+                    bonusFromSatisfaction: 0,
+                    totalBonus: null,                 // Snapshot erst bei CEO-Approve
+                    remarks: typeof data.remarks === 'string' ? data.remarks : '',
+                    stage: 'DRAFT'
                 });
-                if ('remarks' in data) record.remarks = data.remarks;
-                await record.save();
-                return record;
-            }
+            } else {
+                // Schutz: freigegebene Datensätze nicht mehr änderbar
+                if (record.stage === 'APPROVED') {
+                    throw new Error('Approved records are read-only. Create a new record or revert first.');
+                }
 
-            record.customerSatisfaction = cs;
-            record.totalSales = ts;
-            record.bonusFromSatisfaction = bonusFromSatisfaction;
-            record.bonusFromSales = bonusFromSales;
-            record.totalBonus = totalBonus;
-            if ('remarks' in data) record.remarks = data.remarks;
+                record.totalSales     = ts;
+                record.bonusFromSales = computeSalesBonus(ts);
+
+                if ('remarks' in data) record.remarks = data.remarks;
+            }
 
             await record.save();
             return record;
@@ -147,6 +161,60 @@ const PerformanceService = {
             throw new Error(err.message);
         }
     },
+
+
+    async recomputeSalesBonus(sid, year) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+        const from = new Date(Date.UTC(numYear, 0, 1));
+        const to   = new Date(Date.UTC(numYear, 11, 31, 23, 59, 59, 999));
+
+        // OpenCRX Orders laden und nach sid/year filtern
+        const orders = await OpenCRXService.fetch_SalesOrders(); // nutzt filterSalesOrders()
+        const ownOrders = (orders || []).filter(o => {
+            const salesGovId = Number(o?.salesman?.governmentId || NaN);
+            const createdAt  = o?.createdAt ? new Date(o.createdAt) : null;
+            return salesGovId === numSid && createdAt && createdAt >= from && createdAt <= to;
+        });
+
+        const totalSales = ownOrders.reduce((acc, o) => acc + Number(o.totalAmount || 0), 0);
+        const bonusFromSales = computeSalesBonus(totalSales);
+
+        let rec = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!rec) {
+            rec = new PerformanceRecord({
+                sid: numSid, year: numYear,
+                customerSatisfaction: 0,
+                totalSales,
+                bonusFromSales,
+                bonusFromSatisfaction: null,
+                totalBonus: null,
+                stage: 'DRAFT'
+            });
+        } else {
+            rec.totalSales = totalSales;
+            rec.bonusFromSales = bonusFromSales;
+        }
+
+        await rec.save();
+        return rec;
+    },
+
+    async setCustomerSatisfaction(sid, year, { value, byUserId='user', byRole='HR', comment='' }) {
+        const rec = await PerformanceRecord.findOne({ sid: Number(sid), year: Number(year) });
+        if (!rec) throw new Error('Performance record not found');
+        if (rec.stage === 'APPROVED') throw new Error('Approved records are read-only.');
+
+        rec.customerSatisfaction = Number(value);
+        rec.bonusFromSatisfaction = computeSocialBonus(value); // automatische Ableitung
+        rec.socialEntry = { byUserId, byRole, at: new Date(), comment };
+        rec.stage = 'PENDING_CEO';
+        await rec.save();
+        return rec;
+    },
+
+
+
 
     async deleteOnePerformance(sid, year) {
         const numSid = Number(sid);
@@ -174,13 +242,15 @@ const PerformanceService = {
         const numYear = Number(year);
         const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
         if (!doc) throw new Error('Performance record not found for the given sid and year');
-
         if (doc.stage === 'REJECTED') throw new Error('Record already rejected');
+        if (doc.bonusFromSatisfaction == null) throw new Error('Social bonus not set');
 
-        // Approve + Audit
+        // Snapshot vor Push
+        const total = (doc.bonusFromSales || 0) + (doc.bonusFromSatisfaction || 0);
+        doc.totalBonus = toMoney(total);
         doc.stage = 'APPROVED';
         doc.ceoApproval = { byUserId, byRole: 'CEO', at: new Date(), comment };
-        await doc.save(); // idempotent genug – stage bleibt APPROVED
+        await doc.save();
 
         // employeeId holen (Writeback)
         const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();
@@ -227,6 +297,10 @@ const PerformanceService = {
         const numSid = Number(sid);
         const numYear = Number(year);
         const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (doc.stage !== 'APPROVED' || doc.totalBonus == null) {
+            throw new Error('Record not approved or totalBonus missing.');
+        }
+
         if (!doc) throw new Error('Performance record not found for the given sid and year');
 
         const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();

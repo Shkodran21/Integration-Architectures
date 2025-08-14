@@ -22,10 +22,19 @@ router.delete('/:sid/:year', PerformanceController.deleteOnePerformance);
 // DELETE /api/performance-record/:sid
 router.delete('/:sid', PerformanceController.deleteManyPerformances);
 
+
+// POST /api/performance-record/:sid/:year/sales/recompute
+router.post('/:sid/:year/sales/recompute', checkAuthorization(['HR','CEO']), PerformanceController.recomputeSalesBonus);
+
+
+// PATCH /api/performance-record/:sid/:year/social/score
+router.patch('/:sid/:year/satisfaction', checkAuthorization(['HR','CEO']), PerformanceController.setCustomerSatisfaction);
+
+
 // CEO Approve (nur Admin/CEO)
-router.post('/:sid/:year/approve', checkAuthorization(true), PerformanceController.approveByCeo);
+router.post('/:sid/:year/approve', checkAuthorization(['CEO']), PerformanceController.approveByCeo);
 
 // Push (manuell, z. B. nach Fehler oder nach Sync)
-router.post('/:sid/:year/push', checkAuthorization(true), PerformanceController.pushToOrange);
+router.post('/:sid/:year/push', checkAuthorization(['CEO']), PerformanceController.pushToOrange);
 
 module.exports = router;

@@ -2,51 +2,88 @@ const mongoose = require('mongoose');
 
 const ApprovalInfoSchema = new mongoose.Schema({
     byUserId: { type: String, default: null },
-    byRole:   { type: String, default: null },   // z.B. "CEO" (später nutzbar)
+    byRole:   { type: String, default: null },   // z.B. "CEO" oder "HR"
+    at:       { type: Date,   default: null },
+    comment:  { type: String, default: "" },
+}, { _id: false });
+
+// Optional: wer hat den Social-Bonus eingetragen?
+const SocialEntryInfoSchema = new mongoose.Schema({
+    byUserId: { type: String, default: null },
+    byRole:   { type: String, default: null },   // "HR" | "CEO"
     at:       { type: Date,   default: null },
     comment:  { type: String, default: "" },
 }, { _id: false });
 
 const PerformanceRecordSchema = new mongoose.Schema({
-    sid: { type: Number, ref: 'Salesman', required: true },
+    sid:  { type: Number, ref: 'Salesman', required: true },
     year: { type: Number, required: true },
 
-    totalSales: { type: Number, required: true },
-    customerSatisfaction: { type: Number, required: true },
+    totalSales:           { type: Number, required: true },
+    customerSatisfaction:  { type: Number, default: null },
 
-    bonusFromSatisfaction: { type: Number, required: true },
-    bonusFromSales: { type: Number, required: true },
-    totalBonus: { type: Number, required: true },
+    // Social wird NICHT initialisiert → HR/CEO tragen später per UI ein
+    bonusFromSatisfaction: { type: Number, default: 0 },
+    // Sales-Bonus wird deterministisch aus totalSales berechnet/gesetzt
+    bonusFromSales:        { type: Number, required: true },
+
+    /**
+     * totalBonus speichert NUR den vom CEO freigegebenen Snapshot (approved total).
+     * Für Live-Anzeige vor Freigabe gibt es das virtuelle Feld `pendingTotal`.
+     */
+    totalBonus:            { type: Number, default: null },
 
     remarks: { type: String, default: "" },
 
-    // === NEU: Freigabe-Workflow ===
-    stage: {                                     // kleine Statusmaschine
+    // Workflow
+    stage: {
         type: String,
-        enum: ['PENDING_CEO', 'APPROVED', 'REJECTED'],
-        default: 'PENDING_CEO'
+        enum: ['DRAFT', 'PENDING_CEO', 'APPROVED', 'REJECTED'],
+        default: 'DRAFT'
     },
-    approved: { type: Boolean, default: false }, // abgeleitet aus stage === 'APPROVED'
+    approved:    { type: Boolean, default: false }, // abgeleitet aus stage === 'APPROVED'
     ceoApproval: { type: ApprovalInfoSchema, default: undefined },
+    socialEntry: { type: SocialEntryInfoSchema, default: undefined },
 
-    // === NEU: OrangeHRM-Sync-Metadaten (optional, hilfreich) ===
+    // OrangeHRM-Sync-Metadaten (Push erst nach CEO-Approve; wir pushen TOTAL)
     orangeHrm: {
-        lastPushedAt: { type: Date, default: null },
+        lastPushedAt:     { type: Date, default: null },
         lastPushedAmount: { type: Number, default: null },
-        lastPushStatus: { type: String, enum: ['NONE','SUCCESS','FAILED'], default: 'NONE' },
+        lastPushStatus:   { type: String, enum: ['NONE','SUCCESS','FAILED'], default: 'NONE' },
         lastPushResponse: { type: mongoose.Schema.Types.Mixed, default: null }
     },
 
     createdAt: { type: Date, default: Date.now },
+}, {
+    toJSON:   { virtuals: true },
+    toObject: { virtuals: true },
+    timestamps: true
 });
 
-// abgeleitetes Flag aktuell halten
-PerformanceRecordSchema.pre('save', function(next) {
-    this.approved = this.stage === 'APPROVED';
+// Virtuell: Live-Berechnung (Social null → 0)
+PerformanceRecordSchema.virtual('pendingTotal').get(function() {
+    const social = this.bonusFromSatisfaction ?? 0;
+    const sales  = this.bonusFromSales ?? 0;
+    return Number(social) + Number(sales);
+});
+
+// Validierungs-Guard vor Approve
+PerformanceRecordSchema.pre('validate', function(next) {
+    if (this.stage === 'APPROVED' && (this.customerSatisfaction == null)) {
+           return next(new Error('Cannot approve: customerSatisfaction is null.'));
+    }
     next();
 });
 
-// (optional sinnvoll) eindeutige Kombination
+// abgeleitetes Flag & Approved-Snapshot setzen
+PerformanceRecordSchema.pre('save', function(next) {
+    this.approved = this.stage === 'APPROVED';
+    if (this.stage === 'APPROVED' && (this.totalBonus == null)) {
+        this.totalBonus = this.pendingTotal; // freeze approved total
+    }
+    next();
+});
+
 PerformanceRecordSchema.index({ sid: 1, year: 1 }, { unique: true });
 
 module.exports = mongoose.model('PerformanceRecord', PerformanceRecordSchema, 'Performance-Record');
