@@ -49,11 +49,10 @@ app.use(cors({
 }));
 
 /* ===== Routes mounten ===== */
-app.use('/employees', employeesRouter);
+app.use('/api/employees', employeesRouter);
 app.use('/api/performance-record', performanceRecordRoutes);
 app.use('/api/opencrx', opencrxRoutes);
 app.use('/api/orangehrm', orangehrmRoutes);
-// ✅ Hier wird /api (u. a. /api/login) eingebunden
 app.use('/api', apiRoutes);
 
 /* ===== Debug Logs ===== */
