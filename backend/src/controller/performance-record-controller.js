@@ -133,6 +133,19 @@ const PerformanceController = {
         }
     },
 
+    async getMyPerformances(req, res) {
+        try {
+            const sid = req?.session?.user?.sid;
+            if (!sid && sid !== 0) {
+                return res.status(404).json({ error: 'No Salesman sid mapped to your account' });
+            }
+            const rows = await PerformanceService.getPerformancesBySalesmansid(Number(sid));
+            res.json(rows);
+        } catch (e) {
+            res.status(500).json({ error: e.message });
+        }
+    },
+
 };
 
 module.exports = PerformanceController;

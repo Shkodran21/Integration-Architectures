@@ -4,37 +4,37 @@ const { checkAuthorization } = require('../middlewares/auth-middleware');
 
 const router = express.Router();
 
-// GET /api/performance-record?stage=PENDING_CEO
+// Salesman: only own records
+router.get('/me', checkAuthorization(['SALES']), PerformanceController.getMyPerformances);
+
+// List all (optional filter ?stage=...)
 router.get('/', PerformanceController.getAllPerformances);
 
-// GET /api/performance-record/salesman/:sid
+// By Salesman sid
 router.get('/salesman/:sid', PerformanceController.getPerformancesBySalesmansid);
 
-// POST /api/performance-record
+// Create
 router.post('/', PerformanceController.createPerformance);
 
-// PUT /api/performance-record/:sid/:year
+// Update one
 router.put('/:sid/:year', PerformanceController.updatePerformance);
 
-// DELETE /api/performance-record/:sid/:year
+// Delete one
 router.delete('/:sid/:year', PerformanceController.deleteOnePerformance);
 
-// DELETE /api/performance-record/:sid
-router.delete('/:sid', PerformanceController.deleteManyPerformances);
+// Delete many by sid
+router.delete('/salesman/:sid', PerformanceController.deleteManyPerformances);
 
-
-// POST /api/performance-record/:sid/:year/sales/recompute
+// Recompute sales bonus (HR/CEO)
 router.post('/:sid/:year/sales/recompute', checkAuthorization(['HR','CEO']), PerformanceController.recomputeSalesBonus);
 
-
-// PATCH /api/performance-record/:sid/:year/social/score
+// Set customer satisfaction (HR/CEO)
 router.patch('/:sid/:year/satisfaction', checkAuthorization(['HR','CEO']), PerformanceController.setCustomerSatisfaction);
 
-
-// CEO Approve (nur Admin/CEO)
+// CEO Approve
 router.post('/:sid/:year/approve', checkAuthorization(['CEO']), PerformanceController.approveByCeo);
 
-// Push (manuell, z. B. nach Fehler oder nach Sync)
+// Manual push to OrangeHRM
 router.post('/:sid/:year/push', checkAuthorization(['CEO']), PerformanceController.pushToOrange);
 
 module.exports = router;
