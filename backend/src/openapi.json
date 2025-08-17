@@ -12,7 +12,8 @@
   "tags": [
     { "name": "Auth", "description": "Registrierung, Login, Session-Status" },
     { "name": "Employees", "description": "Mitarbeiter-Stammdaten (OrangeHRM-Sync)" },
-    { "name": "Performance Records", "description": "Performance-/Bonus-Datensätze" },
+    { "name": "Performance", "description": "Performance-/Bonus-Datensätze" },
+    { "name": "Orders", "description": "Orders verwalten, Boni setzen, OpenCRX-Import" },
     { "name": "Approval & Writeback", "description": "CEO-Freigabe und OrangeHRM-Writeback" }
   ],
 
@@ -314,6 +315,108 @@
         }
       }
     },
+    "/performance-record/{sid}/{year}/recalculate-sales": {
+      "post": {
+        "tags": ["Performance"],
+        "summary": "bonusFromSales aus Orders (Jahressumme) neu berechnen",
+        "parameters": [
+          { "name": "sid", "in": "path", "required": true, "schema": { "type": "number" } },
+          { "name": "year", "in": "path", "required": true, "schema": { "type": "number" } }
+        ],
+        "responses": {
+          "200": { "description": "PerformanceRecord aktualisiert", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } } },
+          "201": { "description": "PerformanceRecord neu angelegt", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden (nur HR/CEO)" }
+         }
+        }
+      },
+
+    "/orders/{sid}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Liste Orders eines Salesman (optional nach Jahr)",
+        "parameters": [
+          { "name": "sid", "in": "path", "required": true, "schema": { "type": "number" }, "description": "Salesman ID (governmentId)" },
+          { "name": "year", "in": "query", "required": false, "schema": { "type": "number" }, "description": "Jahresfilter (aus createdAt der Order)" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array von Orders",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthError" } } } },
+          "403": { "description": "Forbidden (nur HR/CEO)" }
+        }
+      }
+    },
+    "/orders/{sid}/import": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Manueller Order-Upsert (orderBonus=0 bei Neuanlage)",
+        "parameters": [
+          { "name": "sid", "in": "path", "required": true, "schema": { "type": "number" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OrderImportRequest" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "Upsert-Result", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrdersImportResponse" } } } },
+          "400": { "description": "Ungültiger Body" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden (nur HR/CEO)" }
+        }
+      }
+    },
+    "/orders/{sid}/import/opencrx": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Orders + Positionen aus OpenCRX importieren (optional nach Jahr)",
+        "parameters": [
+          { "name": "sid", "in": "path", "required": true, "schema": { "type": "number" } }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OrderFromOpenCrxImportRequest" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "Import erfolgreich", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrdersImportResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden (nur HR/CEO)" }
+        }
+      }
+    },
+    "/orders/{orderId}/bonus": {
+      "patch": {
+        "tags": ["Orders"],
+        "summary": "HR/CEO setzt Bonus für eine Order",
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OrderBonusPatchRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Aktualisierte Order", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "400": { "description": "Ungültiger Bonus" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden (nur HR/CEO)" },
+          "404": { "description": "Order nicht gefunden" }
+        }
+      }
+    },
 
 
 
@@ -573,30 +676,6 @@
         }
       }
     },
-    "/performance-record/{sid}/{year}/sales/recompute": {
-      "post": {
-        "summary": "Recompute sales bonus from OpenCRX and persist",
-        "tags": ["Performance"],
-        "parameters": [
-          { "name": "sid", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
-          { "name": "year", "in": "path", "required": true, "schema": { "type": "integer" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Record mit neuem Sales-Bonus; totals enthalten sales/social/total",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/PerformanceWithTotals" }
-              }
-            }
-          },
-          "400": { "description": "Fehler (z. B. OpenCRX nicht erreichbar)" },
-          "401": { "description": "Nicht eingeloggt" },
-          "403": { "description": "Erfordert Rolle HR oder CEO" },
-          "404": { "description": "Record nicht gefunden (wird in deinem Service i. d. R. neu angelegt)" }
-        }
-      }
-    },
 
 
 
@@ -766,6 +845,7 @@
 
 
   "components": {
+
     "schemas": {
       "Supervisor": {
         "type": "object",
@@ -834,30 +914,22 @@
       },
       "PerformanceRecord": {
         "type": "object",
+        "description": "Bestehendes PerformanceRecord-Objekt; Schema minimal gehalten, da projektabhängig.",
         "properties": {
           "_id": { "type": "string" },
-          "sid": { "type": "integer", "format": "int64" },
-          "year": { "type": "integer" },
-          "totalSales": { "type": "number" },
-          "customerSatisfaction": { "type": "number" },
-          "bonusFromSatisfaction": { "type": "number" },
-          "bonusFromSales": { "type": "number" },
-          "totalBonus": { "type": "number" },
-          "remarks": { "type": "string" },
-          "stage": { "type": "string", "enum": ["DRAFT","PENDING_CEO","APPROVED","REJECTED"] },
-          "pendingTotal": { "type": "number", "readOnly": true, "description": "bonusFromSales + bonusFromSatisfaction (virtuell)" },
-          "approved": { "type": "boolean" },
-          "ceoApproval": { "$ref": "#/components/schemas/ApprovalInfo" },
-          "orangeHrm": { "$ref": "#/components/schemas/OrangeHrmMeta" },
+          "sid": { "type": "number" },
+          "year": { "type": "number" },
+          "totalSales": { "type": "number", "nullable": true },
+          "bonusFromSatisfaction": { "type": "number", "nullable": true },
+          "bonusFromSales": { "type": "number", "nullable": true },
+          "totalBonus": { "type": "number", "nullable": true },
+          "remarks": { "type": "string", "nullable": true },
+          "stage": { "type": "string", "nullable": true },
+          "approved": { "type": "boolean", "nullable": true },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "employeeSid": { "type": "integer", "format": "int64", "nullable": true },
-          "employeeId": { "type": "string", "nullable": true },
-          "employeeFullName": { "type": "string", "nullable": true },
-          "employeeRole": { "type": "string", "nullable": true },
-          "employeeEmail": { "type": "string", "format": "email", "nullable": true },
-          "employeeIsSalesman": { "type": "boolean", "nullable": true }
-        }
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": true
       },
       "PerformanceCreate": {
         "type": "object",
@@ -967,9 +1039,96 @@
           }
         },
         "required": ["record","totals"]
+      },
+      "Position": {
+        "type": "object",
+        "properties": {
+          "productDescription": { "type": "string", "example": "HooverClean" },
+          "quantity": { "type": "number", "format": "double", "example": 10 },
+          "pricePerUnit": { "type": "number", "format": "double", "example": 99.9 },
+          "amount": { "type": "number", "format": "double", "example": 999.0 }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string", "example": "64f1abcde0123456789abcd0" },
+          "sid": { "type": "number", "example": 12345 },
+          "orderNo": { "type": "string", "example": "SO-2024-001" },
+          "opencrxSalesOrderId": { "type": "string", "example": "/org.opencrx.kernel.contract1/.../salesOrder/ABC123" },
+          "clientName": { "type": "string", "example": "Deutsche Telekom AG" },
+          "clientRanking": { "type": "number", "nullable": true, "example": 3 },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2024-03-18T10:00:00.000Z" },
+          "year": { "type": "number", "example": 2024 },
+          "positions": { "type": "array", "items": { "$ref": "#/components/schemas/Position" } },
+          "orderBonus": { "type": "number", "format": "double", "example": 350 }
+        }
+      },
+      "OrderImportItem": {
+        "type": "object",
+        "properties": {
+          "orderNo": { "type": "string", "example": "SO-2024-002" },
+          "opencrxSalesOrderId": { "type": "string" },
+          "clientName": { "type": "string" },
+          "clientRanking": { "type": "number", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "positions": { "type": "array", "items": { "$ref": "#/components/schemas/Position" } }
+        }
+      },
+      "OrderImportRequest": {
+        "type": "object",
+        "required": ["orders"],
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrderImportItem" }
+          }
+        }
+      },
+      "OrderFromOpenCrxImportRequest": {
+        "type": "object",
+        "properties": {
+          "year": { "type": "number", "description": "Optional: nur dieses Jahr aus OpenCRX importieren", "example": 2024 }
+        }
+      },
+      "OrderBonusPatchRequest": {
+        "type": "object",
+        "required": ["bonus"],
+        "properties": {
+          "bonus": { "type": "number", "format": "double", "minimum": 0, "example": 350 }
+        }
+      },
+      "BulkUpsertResult": {
+        "type": "object",
+        "properties": {
+          "upserted": { "type": "number", "example": 2 },
+          "matched": { "type": "number", "example": 2 },
+          "modified": { "type": "number", "example": 1 }
+        }
+      },
+      "OrdersImportResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Orders upserted" },
+          "result": { "$ref": "#/components/schemas/BulkUpsertResult" },
+          "importedCount": { "type": "number", "example": 5 }
+        }
+      },
+      "PerformanceRecalcResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "PerformanceRecord updated (bonusFromSales from orders)" },
+          "bonusFromSales": { "type": "number", "example": 400 },
+          "bonusFromSatisfaction": { "type": "number", "example": 0 },
+          "record": { "$ref": "#/components/schemas/PerformanceRecord" }
+        }
+      },
+      "AuthError": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string", "example": "Unauthorized" }
+        }
       }
-
-
     }
   }
 }

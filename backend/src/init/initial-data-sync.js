@@ -1,7 +1,7 @@
+// bootstrap/run-initial-sync.js  (oder dein bisheriger Dateiname)
 const PerformanceRecordService = require('../services/performance-record-service'); // Mongo + Bonuslogik
 const OpenCRXService = require('../services/open-crx-service'); // nutzt axios für externe Daten
 const { syncSalesmenFromOrangeHRM } = require('../services/orangehrm-sync-service');
-
 
 async function runInitialSync() {
     try {
@@ -12,10 +12,29 @@ async function runInitialSync() {
         const salesmenResult = await syncSalesmenFromOrangeHRM();
         console.log("→ Salesmen upserts:", salesmenResult.upserts);
 
-        // 1. Hole rohe Performance-Daten (XML → JSON)
+        // B) NEU: Alle Orders aus OpenCRX importieren und in Collection "orders" upserten
+        //    - gesteuert über ENV:
+        //        SYNC_ORDERS_ON_START=true|false (default: true)
+        //        SYNC_ORDERS_YEAR=YYYY          (optional)
+        const syncOrdersEnabled = (process.env.SYNC_ORDERS_ON_START || 'true') === 'true';
+        if (syncOrdersEnabled) {
+            const yearEnv = process.env.SYNC_ORDERS_YEAR;
+            const year = yearEnv ? Number(yearEnv) : undefined;
+
+            console.log("→ Initial Orders Import aus OpenCRX…", year ? `(Year=${year})` : '(alle Jahre)');
+            const ordersSync = await OpenCRXService.syncAllOrdersToCollection({ year });
+            console.log("→ Orders Sync Summary:", {
+                totalSalesmen: ordersSync.totalSalesmen,
+                totalOrders: ordersSync.totalOrders
+            });
+        } else {
+            console.log("→ Orders-Import beim Start ist deaktiviert (SYNC_ORDERS_ON_START=false).");
+        }
+
+        // C) (Bestehend) Performance-Rohdaten (XML) holen und transformieren
         const rawPerformanceData = await OpenCRXService.fetchPerformanceRawXML();
 
-        // 2. Filtere/transformiere zu strukturierter Performance-Datenstruktur
+        // D) (Bestehend) zu strukturierter Performance-Datenstruktur filtern
         const externalPerformanceData = await OpenCRXService.filterPerformanceRecords(rawPerformanceData);
 
         if (!Array.isArray(externalPerformanceData)) {
@@ -24,12 +43,15 @@ async function runInitialSync() {
 
         console.log("→ Daten für Speicherung:", JSON.stringify(externalPerformanceData, null, 2));
 
-        // 3. Speichere oder aktualisiere jeden Datensatz lokal in MongoDB
+        // E) (Bestehend) Speichern/Updaten in MongoDB
+        //    Hinweis: Deine neue Logik für Sales-Bonus basiert jetzt auf Orders (Summe orderBonus).
+        //    Dieser Schritt schreibt weiterhin die externen Grunddaten; die eigentliche SalesBonus-
+        //    Berechnung erfolgt später per Endpoint / Recalc aus den Orders.
         for (const entry of externalPerformanceData) {
-            await PerformanceRecordService.updatePerformance(entry.sid, entry.year, entry); // Bonus wird dabei automatisch berechnet
+            await PerformanceRecordService.updatePerformance(entry.sid, entry.year, entry);
         }
 
-        // 4. Push zurück an OrangeHRM (später)
+        // F) Writeback nach OrangeHRM (optional/später)
         // await OrangeHRMService.pushBonus(...);
 
         console.log("Initial-Sync abgeschlossen");

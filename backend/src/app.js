@@ -54,6 +54,9 @@ app.use('/api/performance-record', performanceRecordRoutes);
 app.use('/api/opencrx', opencrxRoutes);
 app.use('/api/orangehrm', orangehrmRoutes);
 app.use('/api', apiRoutes);
+app.use('/api/orders', require('./routes/order-route'));
+app.use('/api/performance-record', require('./routes/performance-recalc-route'));
+
 
 /* ===== Debug Logs ===== */
 console.log('Environment Object:', environment);
