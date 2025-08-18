@@ -1,6 +1,20 @@
 const crypto = require('crypto');
 const salt = 'integrationArchitectures';
 
+
+/**
+ * Finds a user by username.
+ * Backwards-compat für unit-tests: userService.get(db, username)
+ * @param db
+ * @param {string} username
+ * @return {Promise<object|null>}
+ */
+exports.get = async function (db, username) {
+    if (!username) return null;
+    const uname = String(username).trim();
+    return await db.collection('users').findOne({ username: uname });
+};
+
 /**
  * inserts a new user into database & hashes its password
  * @param db target database
