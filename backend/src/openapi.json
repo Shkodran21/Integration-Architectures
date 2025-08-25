@@ -21,6 +21,178 @@
   "paths": {
 
 
+    "/login": {
+      "post": {
+        "summary": "Login (session-based)",
+        "description": "Erzeugt ein Session-Cookie. Body entweder (email, password) ODER (username, password).",
+        "tags": ["Auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "email": { "type": "string", "format": "email" },
+                      "password": { "type": "string", "format": "password" }
+                    },
+                    "required": ["email", "password"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "username": { "type": "string" },
+                      "password": { "type": "string", "format": "password" }
+                    },
+                    "required": ["username", "password"]
+                  }
+                ]
+              },
+              "examples": {
+                "byEmail": { "value": { "email": "90124@example.local", "password": "90124" } },
+                "byUsername": { "value": { "username": "mary", "password": "90124" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login erfolgreich",
+            "content": { "text/plain": { "schema": { "type": "string" }, "example": "login successful" } }
+          },
+          "401": {
+            "description": "Ungültige Credentials",
+            "content": { "text/plain": { "schema": { "type": "string" }, "example": "login failed" } }
+          },
+          "400": { "description": "Ungültiger Request" }
+        }
+      },
+      "get": {
+        "summary": "Login-Status",
+        "tags": ["Auth"],
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "loggedIn": { "type": "boolean" },
+                    "user": { "type": "object", "additionalProperties": true }
+                  },
+                  "required": ["loggedIn"]
+                },
+                "example": {
+                  "loggedIn": true,
+                  "user": {
+                    "username": "salesman1",
+                    "email": "salesman1@firma.de",
+                    "role": "sales",
+                    "sid": 42
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Logout (Session beenden)",
+        "tags": ["Auth"],
+        "security": [ { "cookieAuth": [] } ],
+        "responses": {
+          "200": {
+            "description": "Logout erfolgreich",
+            "content": { "text/plain": { "schema": { "type": "string" }, "example": "logout successful" } }
+          },
+          "401": { "description": "Nicht eingeloggt" }
+        }
+      }
+    },
+    "/register": {
+      "post": {
+        "summary": "Self-Registration (Mapping via E-Mail auf bestehenden Employee/Salesman)",
+        "description": "Lege einen neuen User an, hashe das Passwort und verknüpfe per E-Mail mit einem vorhandenen Employee (OrangeHRM-Sync erforderlich).",
+        "tags": ["Auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "format": "password" },
+                  "username": { "type": "string" },
+                  "firstname": { "type": "string" },
+                  "lastname": { "type": "string" },
+                  "role": { "type": "string", "enum": ["sales", "hr", "ceo"], "description": "Optional: Validierung gg. Employee-Rolle" }
+                },
+                "required": ["email", "password"]
+              },
+              "example": {
+                "email": "90124@example.local",
+                "password": "90124",
+                "username": "mary",
+                "role": "sales"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User erstellt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": { "type": "string" },
+                    "username": { "type": "string" },
+                    "firstname": { "type": "string" },
+                    "lastname": { "type": "string" },
+                    "email": { "type": "string", "format": "email" },
+                    "isAdmin": { "type": "boolean" }
+                  },
+                  "required": ["_id", "email"]
+                }
+              }
+            }
+          },
+          "400": { "description": "Validierungsfehler (z. B. Employee nicht gefunden/Rolle passt nicht)" },
+          "409": { "description": "User existiert bereits (E-Mail/Username)" }
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "summary": "Aktueller Benutzer",
+        "tags": ["Auth"],
+        "responses": {
+          "200": {
+            "description": "User-Objekt (inkl. isAdmin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "username": { "type": "string" },
+                    "isAdmin": { "type": "boolean" }
+                  }
+                },
+                "example": { "username": "admin", "isAdmin": true }
+              }
+            }
+          },
+          "401": { "description": "Nicht eingeloggt" }
+        }
+      }
+    },
+
+
     "/employees": {
       "get": {
         "summary": "Get all employees",
@@ -188,19 +360,27 @@
       }
     },
 
-
-
     "/performance-record": {
       "get": {
         "summary": "List performance records",
         "tags": ["Performance"],
         "parameters": [
-          { "name": "stage", "in": "query", "required": false,
-            "schema": { "type": "string", "enum": ["DRAFT","PENDING_CEO","APPROVED","REJECTED"] } }
-
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["DRAFT","PENDING_CEO","APPROVED","REJECTED"] }
+          }
         ],
         "responses": {
-          "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } } } } }
+          "200": {
+            "description": "Liste",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } }
+              }
+            }
+          }
         }
       },
       "post": {
@@ -211,25 +391,79 @@
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/PerformanceCreate" },
-              "example": {
-                "sid": 90124,
-                "year": 2025,
-                "totalSales": 5500,
-                "remarks": "Q2 Peak + CSAT kampagne"
-              }
+              "example": { "sid": 90124, "year": 2025, "totalSales": 5500, "remarks": "Q2 Peak + CSAT Kampagne" }
             }
           }
         },
-        "responses": { "201": { "description": "Erstellt" } }
-      }},
+        "responses": {
+          "201": {
+            "description": "Erstellt",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } }
+          },
+          "400": { "description": "Bad Request" },
+          "404": { "description": "Salesman nicht gefunden" }
+        }
+      }
+    },
     "/performance-record/salesman/{sid}": {
       "get": {
         "summary": "Get performances by salesman sid",
         "tags": ["Performance"],
-        "parameters": [{ "name": "sid", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "parameters": [{ "$ref": "#/components/parameters/SidPath" }],
         "responses": {
-          "200": { "description": "Liste", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } } } } },
+          "200": {
+            "description": "Liste",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } }
+              }
+            }
+          },
           "404": { "description": "Keine Datensätze" }
+        }
+      }
+    },
+
+    "/performance-record/{sid}": {
+      "delete": {
+        "summary": "Delete all performance records for a specific salesman",
+        "tags": ["Performance"],
+        "parameters": [{ "$ref": "#/components/parameters/SidPath" }],
+        "responses": { "200": { "description": "Alle Performance-Records gelöscht" } }
+      }
+    },
+    "/performance-record/{sid}/{year}": {
+      "patch": {
+        "summary": "Update performance record (nur totalSales/remarks; nicht bei APPROVED)",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PerformanceUpdate" },
+              "example": { "totalSales": 6000, "remarks": "Q3 adjust" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Aktualisiert", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } } },
+          "409": { "description": "Approved records are read-only" }
+        }
+      },
+      "delete": {
+        "summary": "Delete one performance record",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "responses": {
+          "200": { "description": "Gelöscht" },
+          "404": { "description": "Record nicht gefunden" }
         }
       }
     },
@@ -298,16 +532,10 @@
         "summary": "Get my performance records (C_FR6 – nur eigene Records)",
         "description": "Liefert die Datensätze des eingeloggten Salesman anhand der `sid` in der Session.",
         "tags": ["Performance"],
-        "security": [ { "cookieAuth": [] } ],
-        "x-roles": ["SALES"],
         "responses": {
           "200": {
             "description": "Array eigener Performance-Records",
-            "content": {
-              "application/json": {
-                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } }
-              }
-            }
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PerformanceRecord" } } } }
           },
           "401": { "description": "Nicht eingeloggt / keine gültige Session" },
           "403": { "description": "Rolle unzureichend (nicht SALES)" },
@@ -320,17 +548,157 @@
         "tags": ["Performance"],
         "summary": "bonusFromSales aus Orders (Jahressumme) neu berechnen",
         "parameters": [
-          { "name": "sid", "in": "path", "required": true, "schema": { "type": "number" } },
-          { "name": "year", "in": "path", "required": true, "schema": { "type": "number" } }
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
         ],
         "responses": {
-          "200": { "description": "PerformanceRecord aktualisiert", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } } },
-          "201": { "description": "PerformanceRecord neu angelegt", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } } },
-          "401": { "description": "Unauthorized" },
-          "403": { "description": "Forbidden (nur HR/CEO)" }
-         }
+          "200": {
+            "description": "PerformanceRecord aktualisiert",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } }
+          },
+          "201": {
+            "description": "PerformanceRecord neu angelegt",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecalcResponse" } } }
+          },
+          "409": { "description": "Approved records are read-only" }
         }
-      },
+      }
+    },
+    "/performance-record/{sid}/{year}/confirm": {
+      "post": {
+        "summary": "Salesman confirms (N_FR4)",
+        "description": "Nur nach CEO-Approve und bevor erfolgreicher Writeback stattfand.",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SalesmanDecisionBody" } } }
+        },
+        "responses": {
+          "200": { "description": "Confirmed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } } },
+          "409": { "description": "Precondition failed / Already written back / Already accepted" }
+        }
+      }
+    },
+    "/performance-record/{sid}/{year}/reject": {
+      "post": {
+        "summary": "Salesman rejects (N_FR4)",
+        "description": "Setzt auf DRAFT zurück, verlangt HR-Reset, danach erneutes CEO-Approve.",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SalesmanDecisionBody" } } }
+        },
+        "responses": {
+          "200": { "description": "Rejected", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } } },
+          "409": { "description": "Precondition failed / Already accepted / Already written back" }
+        }
+      }
+    },
+    "/performance-record/{sid}/{year}/hr-reset": {
+      "post": {
+        "summary": "HR reset nach Ablehnung (N_FR4) → bereitet PENDING_CEO vor",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": { "type": "string" },
+                  "customerSatisfaction": { "type": "number" },
+                  "bonusFromSatisfaction": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } } },
+          "404": { "description": "Record nicht gefunden" }
+        }
+      }
+    },
+    "/performance-record/{sid}/{year}/approve": {
+      "post": {
+        "summary": "Approve by CEO (Snapshot einfrieren) – KEIN Writeback hier",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "comment": { "type": "string" } } },
+              "example": { "comment": "approved by CEO" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved (Snapshot gesetzt)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } }
+          },
+          "400": { "description": "Social bonus not set / Bad Request" },
+          "404": { "description": "Record nicht gefunden" }
+        }
+      }
+    },
+    "/performance-record/{sid}/{year}/push": {
+      "post": {
+        "summary": "Writeback zu OrangeHRM (einmaliger SUCCESS) – nur nach Salesman ACCEPTED",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Writeback (SUCCESS)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } }
+          },
+          "409": { "description": "Precondition failed / Bereits erfolgreich gepusht (SUCCESS)" },
+          "400": { "description": "employeeId fehlt / technischer Fehler" }
+        }
+      }
+    },
+    "/performance-record/{sid}/{year}/satisfaction": {
+      "patch": {
+        "summary": "Set customer satisfaction (HR/CEO) → recalculates social bonus",
+        "tags": ["Performance"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SidPath" },
+          { "$ref": "#/components/parameters/YearPath" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SatisfactionSet" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Record aktualisiert; totals enthalten recalculierten Social & Total",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } } }
+          },
+          "400": { "description": "Validation error (z. B. negativer Wert, APPROVED read-only)" },
+          "404": { "description": "Record nicht gefunden" }
+        }
+      }
+    },
+
 
     "/orders/{sid}": {
       "get": {
@@ -417,268 +785,6 @@
         }
       }
     },
-
-
-
-    "/login": {
-      "post": {
-        "summary": "Login (session-based)",
-        "description": "Erzeugt ein Session-Cookie. Body entweder (email, password) ODER (username, password).",
-        "tags": ["Auth"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "email": { "type": "string", "format": "email" },
-                      "password": { "type": "string", "format": "password" }
-                    },
-                    "required": ["email", "password"]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "username": { "type": "string" },
-                      "password": { "type": "string", "format": "password" }
-                    },
-                    "required": ["username", "password"]
-                  }
-                ]
-              },
-              "examples": {
-                "byEmail": { "value": { "email": "90124@example.local", "password": "90124" } },
-                "byUsername": { "value": { "username": "mary", "password": "90124" } }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Login erfolgreich",
-            "content": { "text/plain": { "schema": { "type": "string" }, "example": "login successful" } }
-          },
-          "401": {
-            "description": "Ungültige Credentials",
-            "content": { "text/plain": { "schema": { "type": "string" }, "example": "login failed" } }
-          },
-          "400": { "description": "Ungültiger Request" }
-        }
-      },
-      "get": {
-        "summary": "Login-Status",
-        "tags": ["Auth"],
-        "responses": {
-          "200": {
-            "description": "Status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "loggedIn": { "type": "boolean" },
-                    "user": { "type": "object", "additionalProperties": true }
-                  },
-                  "required": ["loggedIn"]
-                },
-                "example": {
-                  "loggedIn": true,
-                  "user": {
-                    "username": "salesman1",
-                    "email": "salesman1@firma.de",
-                    "role": "sales",
-                    "sid": 42
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Logout (Session beenden)",
-        "tags": ["Auth"],
-        "security": [ { "cookieAuth": [] } ],
-        "responses": {
-          "200": {
-            "description": "Logout erfolgreich",
-            "content": { "text/plain": { "schema": { "type": "string" }, "example": "logout successful" } }
-          },
-          "401": { "description": "Nicht eingeloggt" }
-        }
-      }
-    },
-    "/register": {
-      "post": {
-        "summary": "Self-Registration (Mapping via E-Mail auf bestehenden Employee/Salesman)",
-        "description": "Lege einen neuen User an, hashe das Passwort und verknüpfe per E-Mail mit einem vorhandenen Employee (OrangeHRM-Sync erforderlich).",
-        "tags": ["Auth"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": { "type": "string", "format": "email" },
-                  "password": { "type": "string", "format": "password" },
-                  "username": { "type": "string" },
-                  "firstname": { "type": "string" },
-                  "lastname": { "type": "string" },
-                  "role": { "type": "string", "enum": ["sales", "hr", "ceo"], "description": "Optional: Validierung gg. Employee-Rolle" }
-                },
-                "required": ["email", "password"]
-              },
-              "example": {
-                "email": "90124@example.local",
-                "password": "90124",
-                "username": "mary",
-                "role": "sales"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "User erstellt",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": { "type": "string" },
-                    "username": { "type": "string" },
-                    "firstname": { "type": "string" },
-                    "lastname": { "type": "string" },
-                    "email": { "type": "string", "format": "email" },
-                    "isAdmin": { "type": "boolean" }
-                  },
-                  "required": ["_id", "email"]
-                }
-              }
-            }
-          },
-          "400": { "description": "Validierungsfehler (z. B. Employee nicht gefunden/Rolle passt nicht)" },
-          "409": { "description": "User existiert bereits (E-Mail/Username)" }
-        }
-      }
-    },
-
-
-    "/user": {
-      "get": {
-        "summary": "Aktueller Benutzer",
-        "tags": ["Auth"],
-        "responses": {
-          "200": {
-            "description": "User-Objekt (inkl. isAdmin)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "username": { "type": "string" },
-                    "isAdmin": { "type": "boolean" }
-                  }
-                },
-                "example": { "username": "admin", "isAdmin": true }
-              }
-            }
-          },
-          "401": { "description": "Nicht eingeloggt" }
-        }
-      }
-    },
-    "/performance-record/{sid}/{year}/approve": {
-      "post": {
-        "summary": "Approve by CEO und Writeback starten",
-        "tags": ["Approval & Writeback"],
-        "parameters": [
-          { "name": "sid", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
-          { "name": "year", "in": "path", "required": true, "schema": { "type": "integer" } }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": { "type": "object", "properties": { "comment": { "type": "string" } } },
-              "example": { "comment": "approved by CEO" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Record inkl. Push-Status",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } }
-            }
-          },
-          "401": { "description": "Nicht eingeloggt" },
-          "403": { "description": "Kein Admin/CEO" },
-          "400": { "description": "Fehler (z. B. employeeId fehlt)" }
-        }
-      }
-    },
-    "/performance-record/{sid}/{year}/push": {
-      "post": {
-        "summary": "Retry: Bonus erneut zu OrangeHRM pushen",
-        "tags": ["Approval & Writeback"],
-        "parameters": [
-          { "name": "sid", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
-          { "name": "year", "in": "path", "required": true, "schema": { "type": "integer" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Record inkl. Push-Status",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRecord" } }
-            }
-          },
-          "401": { "description": "Nicht eingeloggt" },
-          "403": { "description": "Kein Admin/CEO" },
-          "404": { "description": "Record nicht gefunden" }
-        }
-      }
-    },
-
-    "/performance-record/{sid}/{year}/satisfaction": {
-      "patch": {
-        "summary": "Set customer satisfaction (HR/CEO) → recalculates social bonus",
-        "tags": ["Performance"],
-        "parameters": [
-          { "name": "sid", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } },
-          { "name": "year", "in": "path", "required": true, "schema": { "type": "integer" } }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/SatisfactionSet" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Record aktualisiert; totals enthalten recalculierten Social & Total",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/PerformanceWithTotals" }
-              }
-            }
-          },
-          "400": { "description": "Validation error (z. B. negativer Wert, APPROVED read-only)" },
-          "401": { "description": "Nicht eingeloggt" },
-          "403": { "description": "Erfordert Rolle HR oder CEO" },
-          "404": { "description": "Record nicht gefunden" }
-        }
-      }
-    },
-
-
-
 
     "/orangehrm/employees": {
       "get": {
@@ -845,6 +951,20 @@
 
 
   "components": {
+    "parameters": {
+      "SidPath": {
+        "name": "sid",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      },
+      "YearPath": {
+        "name": "year",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      }
+    },
 
     "schemas": {
       "Supervisor": {
@@ -914,39 +1034,45 @@
       },
       "PerformanceRecord": {
         "type": "object",
-        "description": "Bestehendes PerformanceRecord-Objekt; Schema minimal gehalten, da projektabhängig.",
         "properties": {
           "_id": { "type": "string" },
-          "sid": { "type": "number" },
-          "year": { "type": "number" },
+          "sid": { "type": "integer", "format": "int64" },
+          "year": { "type": "integer" },
           "totalSales": { "type": "number", "nullable": true },
-          "bonusFromSatisfaction": { "type": "number", "nullable": true },
-          "bonusFromSales": { "type": "number", "nullable": true },
+          "customerSatisfaction": { "type": "number", "nullable": true },
+          "bonusFromSatisfaction": { "type": "number" },
+          "bonusFromSales": { "type": "number" },
           "totalBonus": { "type": "number", "nullable": true },
-          "remarks": { "type": "string", "nullable": true },
-          "stage": { "type": "string", "nullable": true },
-          "approved": { "type": "boolean", "nullable": true },
+          "remarks": { "type": "string" },
+          "stage": { "type": "string", "enum": ["DRAFT","PENDING_CEO","APPROVED","REJECTED"] },
+          "approved": { "type": "boolean" },
+          "ceoApproval": { "$ref": "#/components/schemas/ApprovalInfo" },
+          "socialEntry": { "$ref": "#/components/schemas/SocialEntryInfo" },
+          "orangeHrm": { "$ref": "#/components/schemas/OrangeHrmMeta" },
+          "salesmanConfirmation": { "$ref": "#/components/schemas/SalesmanConfirmation" },
+          "hrRevision": { "$ref": "#/components/schemas/HrRevision" },
+          "pendingTotal": { "type": "number", "description": "Virtuelles Feld (Summe sales+social)" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
-        },
-        "additionalProperties": true
+        }
       },
       "PerformanceCreate": {
         "type": "object",
+        "required": ["sid","year"],
         "properties": {
-          "sid": { "type": "integer", "format": "int64" },
+          "sid": { "type": "integer" },
           "year": { "type": "integer" },
           "totalSales": { "type": "number" },
           "remarks": { "type": "string" }
-        },
-        "required": ["sid","year"]
+        }
       },
       "PerformanceUpdate": {
         "type": "object",
         "properties": {
           "totalSales": { "type": "number" },
           "remarks": { "type": "string" }
-        }},
+        }
+      },
       "OrangeHRMEmployee": {
         "type": "object",
         "properties": {
@@ -1001,9 +1127,36 @@
         "type": "object",
         "properties": {
           "byUserId": { "type": "string", "nullable": true },
-          "byRole": { "type": "string", "nullable": true },
+          "byRole": { "type": "string", "nullable": true, "example": "CEO" },
           "at": { "type": "string", "format": "date-time", "nullable": true },
-          "comment": { "type": "string", "nullable": true }
+          "comment": { "type": "string" }
+        }
+      },
+      "SocialEntryInfo": {
+        "type": "object",
+        "properties": {
+          "byUserId": { "type": "string", "nullable": true },
+          "byRole": { "type": "string", "nullable": true, "example": "HR" },
+          "at": { "type": "string", "format": "date-time", "nullable": true },
+          "comment": { "type": "string" }
+        }
+      },
+      "SalesmanConfirmation": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["NONE","ACCEPTED","REJECTED"], "default": "NONE" },
+          "note": { "type": "string" },
+          "at": { "type": "string", "format": "date-time", "nullable": true },
+          "byUserId": { "type": "string", "nullable": true }
+        }
+      },
+      "HrRevision": {
+        "type": "object",
+        "properties": {
+          "required": { "type": "boolean", "default": false },
+          "note": { "type": "string" },
+          "at": { "type": "string", "format": "date-time", "nullable": true },
+          "byUserId": { "type": "string", "nullable": true }
         }
       },
       "OrangeHrmMeta": {
@@ -1011,7 +1164,7 @@
         "properties": {
           "lastPushedAt": { "type": "string", "format": "date-time", "nullable": true },
           "lastPushedAmount": { "type": "number", "nullable": true },
-          "lastPushStatus": { "type": "string", "enum": ["NONE","SUCCESS","FAILED"] },
+          "lastPushStatus": { "type": "string", "enum": ["NONE","SUCCESS","FAILED"], "default": "NONE" },
           "lastPushResponse": { "type": "object", "nullable": true, "additionalProperties": true }
         }
       },
@@ -1019,10 +1172,9 @@
         "type": "object",
         "required": ["value"],
         "properties": {
-          "value": { "type": "number", "minimum": 0, "description": "Neuer Customer-Satisfaction-Wert" },
-          "comment": { "type": "string", "description": "Optionaler Kommentar von HR/CEO" }
-        },
-        "example": { "value": 8.7, "comment": "CSAT gemäß Q2-Report" }
+          "value": { "type": "number" },
+          "comment": { "type": "string" }
+        }
       },
       "PerformanceWithTotals": {
         "type": "object",
@@ -1117,11 +1269,13 @@
       "PerformanceRecalcResponse": {
         "type": "object",
         "properties": {
-          "message": { "type": "string", "example": "PerformanceRecord updated (bonusFromSales from orders)" },
-          "bonusFromSales": { "type": "number", "example": 400 },
-          "bonusFromSatisfaction": { "type": "number", "example": 0 },
+          "status": { "type": "string", "example": "updated" },
           "record": { "$ref": "#/components/schemas/PerformanceRecord" }
         }
+      },
+      "SalesmanDecisionBody": {
+        "type": "object",
+        "properties": { "note": { "type": "string" } }
       },
       "AuthError": {
         "type": "object",
