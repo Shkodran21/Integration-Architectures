@@ -1,4 +1,3 @@
-// services/performance-service.js
 const PerformanceRecord = require('../models/performance-record-model');
 const Salesman = require('../models/salesman-model');
 const OrangeHrmService = require('../services/orange-hrm-service');
@@ -65,6 +64,10 @@ function aggregatePerformances(match = {}) {
                 approved: 1,
                 ceoApproval: 1,
                 orangeHrm: 1,
+                // N_FR4 Felder ins UI mitliefern
+                salesmanConfirmation: 1,
+                hrRevision: 1,
+
                 createdAt: 1,
                 updatedAt: 1,
 
@@ -137,7 +140,6 @@ const PerformanceService = {
             // === NEU: Approved-Records NIE anpassen, einfach unverändert zurückgeben ===
             if (record && (record.approved === true ||
                 (typeof record.stage === 'string' && record.stage.toUpperCase() === 'APPROVED'))) {
-                // Optional: Logging hier, wenn du möchtest
                 return record; // unverändert
             }
 
@@ -207,9 +209,6 @@ const PerformanceService = {
         return rec;
     },
 
-
-
-
     async setCustomerSatisfaction(sid, year, { value, byUserId = 'user', byRole = 'HR', comment = '' }) {
         const rec = await PerformanceRecord.findOne({ sid: Number(sid), year: Number(year) });
         if (!rec) throw new Error('Performance record not found');
@@ -238,11 +237,10 @@ const PerformanceService = {
     },
 
     /**
-     * CEO-Approve:
+     * CEO-Approve (angepasst für N_FR4):
      * - setzt stage=APPROVED (idempotent)
-     * - lookup employeeId via Salesman(sid)
-     * - push Bonus zu OrangeHRM
-     * - speichert Push-Metadaten (success/failed)
+     * - berechnet/friert totalBonus (Snapshot) ein
+     * - KEIN Writeback hier! (Writeback nur nach Salesman-ACCEPTED via pushToOrange)
      */
     async approveByCeo(sid, year, { byUserId = 'ceo', comment = '' } = {}) {
         const numSid = Number(sid);
@@ -259,24 +257,168 @@ const PerformanceService = {
         }
 
         // WICHTIG: Sales-Bonus NICHT aus totalSales ableiten!
-        // Wenn noch nicht gesetzt (null/undefined), dann NUR aus Orders-Collection summieren:
         if (doc.bonusFromSales == null) {
             const sumFromOrders = await OrderService.sumOrderBonusByYear(numSid, numYear);
             doc.bonusFromSales = sumFromOrders;
         }
 
-        // Snapshot vor Push
+        // Snapshot vor Writeback (Writeback kommt später)
         const total = (doc.bonusFromSales || 0) + (doc.bonusFromSatisfaction || 0);
         doc.totalBonus = toMoney(total);
         doc.stage = 'APPROVED';
         doc.approved = true;
         doc.ceoApproval = { byUserId, byRole: 'CEO', at: new Date(), comment };
-        await doc.save();
 
-        // employeeId holen (Writeback)
+        // Salesman-Status bleibt erhalten (NONE/REJECTED/ACCEPTED). In der Regel ist er hier NONE.
+        await doc.save();
+        return doc;
+    },
+
+    /**
+     * N_FR4 – Salesman bestätigt (ACCEPTED).
+     * Voraussetzungen:
+     * - stage === 'APPROVED'
+     * - orangeHrm.lastPushStatus !== 'SUCCESS' (nicht schon geschrieben)
+     * - vorheriger Status != ACCEPTED
+     */
+    async confirmBySalesman(sid, year, { byUserId = 'salesman', note = '' } = {}) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found');
+        if (doc.orangeHrm?.lastPushStatus === 'SUCCESS') throw new Error('Already written back.');
+        if (doc.stage !== 'APPROVED') throw new Error('Cannot confirm before CEO approval.');
+        if (doc.salesmanConfirmation?.status === 'ACCEPTED') return doc; // idempotent
+
+        doc.salesmanConfirmation = {
+            status: 'ACCEPTED',
+            note: String(note || ''),
+            at: new Date(),
+            byUserId: String(byUserId),
+        };
+        // Falls eine HR-Revision vorher verlangt war, entfällt sie jetzt
+        if (doc.hrRevision?.required) {
+            doc.hrRevision.required = false;
+            doc.hrRevision.at = new Date();
+            doc.hrRevision.byUserId = String(byUserId);
+            doc.hrRevision.note = doc.hrRevision.note || '';
+        }
+        await doc.save();
+        return doc;
+    },
+
+    /**
+     * N_FR4 – Salesman lehnt ab (REJECTED).
+     * Wirkung:
+     * - stage -> 'DRAFT'
+     * - totalBonus -> null (Snapshot wird später neu gefreezed)
+     * - ceoApproval leeren
+     * - hrRevision.required = true
+     * - salesmanConfirmation.status = 'REJECTED'
+     * Voraussetzungen:
+     * - stage === 'APPROVED'
+     * - NOT already ACCEPTED
+     * - lastPushStatus !== 'SUCCESS'
+     */
+    async rejectBySalesman(sid, year, { byUserId = 'salesman', note = '' } = {}) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found');
+        if (doc.orangeHrm?.lastPushStatus === 'SUCCESS') throw new Error('Already written back; cannot reject.');
+        if (doc.stage !== 'APPROVED') throw new Error('Cannot reject before CEO approval.');
+        if (doc.salesmanConfirmation?.status === 'ACCEPTED') throw new Error('Already accepted; cannot reject.');
+
+        doc.salesmanConfirmation = {
+            status: 'REJECTED',
+            note: String(note || ''),
+            at: new Date(),
+            byUserId: String(byUserId),
+        };
+        doc.hrRevision = {
+            required: true,
+            note: String(note || ''),
+            at: new Date(),
+            byUserId: String(byUserId),
+        };
+        doc.stage = 'DRAFT';
+        doc.totalBonus = null; // Snapshot zurücknehmen
+        doc.ceoApproval = { byUserId: null, byRole: null, at: null, comment: '' };
+        await doc.save();
+        return doc;
+    },
+
+    /**
+     * N_FR4 – HR setzt nach Ablehnung neu und bereitet erneute CEO-Freigabe vor.
+     * - setzt (optional) customerSatisfaction und/oder bonusFromSatisfaction
+     * - stage -> 'PENDING_CEO'
+     * - salesmanConfirmation -> 'NONE'
+     * - totalBonus -> null (Snapshot wird beim nächsten APPROVED neu gesetzt)
+     * - lastPushStatus bleibt unberührt (SUCCESS wird nie angefasst)
+     */
+    async hrResetAfterReject(
+        sid,
+        year,
+        { byUserId = 'hr', note = '', customerSatisfaction, bonusFromSatisfaction } = {}
+    ) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found');
+
+        if (typeof customerSatisfaction !== 'undefined') {
+            doc.customerSatisfaction = Number(customerSatisfaction);
+            doc.bonusFromSatisfaction = computeSocialBonus(doc.customerSatisfaction);
+        }
+        if (typeof bonusFromSatisfaction !== 'undefined') {
+            doc.bonusFromSatisfaction = Number(bonusFromSatisfaction);
+        }
+
+        doc.stage = 'PENDING_CEO';
+        doc.totalBonus = null;
+        doc.salesmanConfirmation = { status: 'NONE', note: '', at: null, byUserId: null };
+        doc.hrRevision = {
+            required: false,
+            note: String(note || ''),
+            at: new Date(),
+            byUserId: String(byUserId),
+        };
+        await doc.save();
+        return doc;
+    },
+
+    /**
+     * Writeback zu OrangeHRM (nur CEO; hier ohne Rollenprüfung, die macht dein Controller).
+     * Bedingungen:
+     * - stage === 'APPROVED'
+     * - totalBonus != null
+     * - salesmanConfirmation.status === 'ACCEPTED'
+     * - lastPushStatus !== 'SUCCESS' (nur ein erfolgreicher Writeback)
+     *
+     * Re-Push ist nur erlaubt, wenn vorher FAILED/NONE war (z. B. fehlende employeeId o. ä.).
+     */
+    async pushToOrange(sid, year) {
+        const numSid = Number(sid);
+        const numYear = Number(year);
+
+        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
+        if (!doc) throw new Error('Performance record not found for the given sid and year');
+
+        if (doc.stage !== 'APPROVED' || doc.totalBonus == null) {
+            throw new Error('Record not approved or totalBonus missing.');
+        }
+        if (!doc.salesmanConfirmation || doc.salesmanConfirmation.status !== 'ACCEPTED') {
+            throw new Error('Salesman must ACCEPT the bonus before writeback.');
+        }
+        if (doc.orangeHrm?.lastPushStatus === 'SUCCESS') {
+            throw new Error('Writeback already succeeded.');
+        }
+
         const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();
         if (!sm || !sm.employeeId) {
-            // Push nicht möglich → Status auf FAILED setzen, aber Approval bleibt bestehen
             doc.orangeHrm = {
                 ...(doc.orangeHrm || {}),
                 lastPushedAt: new Date(),
@@ -285,7 +427,7 @@ const PerformanceService = {
                 lastPushResponse: { error: 'employeeId missing for this salesman – run Orange sync' }
             };
             await doc.save();
-            return doc;
+            throw new Error('employeeId missing for this salesman');
         }
 
         try {
@@ -297,6 +439,7 @@ const PerformanceService = {
                 lastPushResponse: resp
             };
             await doc.save();
+            return doc;
         } catch (e) {
             doc.orangeHrm = {
                 ...(doc.orangeHrm || {}),
@@ -306,36 +449,8 @@ const PerformanceService = {
                 lastPushResponse: { error: e?.message }
             };
             await doc.save();
+            throw new Error(e?.message || 'OrangeHRM writeback failed');
         }
-
-        return doc;
-    },
-
-    /**
-     * Re-Push: Bonus erneut zu Orange senden (z. B. nach Sync/Fehler)
-     */
-    async pushToOrange(sid, year) {
-        const numSid = Number(sid);
-        const numYear = Number(year);
-
-        const doc = await PerformanceRecord.findOne({ sid: numSid, year: numYear });
-        if (!doc) throw new Error('Performance record not found for the given sid and year');
-        if (doc.stage !== 'APPROVED' || doc.totalBonus == null) {
-            throw new Error('Record not approved or totalBonus missing.');
-        }
-
-        const sm = await Salesman.findOne({ sid: numSid }, { employeeId: 1 }).lean();
-        if (!sm || !sm.employeeId) throw new Error('employeeId missing for this salesman');
-
-        const resp = await OrangeHrmService.pushBonus(String(sm.employeeId), numYear, doc.totalBonus);
-        doc.orangeHrm = {
-            lastPushedAt: new Date(),
-            lastPushedAmount: doc.totalBonus,
-            lastPushStatus: 'SUCCESS',
-            lastPushResponse: resp
-        };
-        await doc.save();
-        return doc;
     }
 };
 

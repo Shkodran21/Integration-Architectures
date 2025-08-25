@@ -15,11 +15,27 @@ const SocialEntryInfoSchema = new mongoose.Schema({
     comment:  { type: String, default: "" },
 }, { _id: false });
 
+
+const SalesmanConfirmationSchema = new mongoose.Schema({
+    status:   { type: String, enum: ['NONE','ACCEPTED','REJECTED'], default: 'NONE', index: true },
+    note:     { type: String, default: "" },
+    at:       { type: Date,   default: null },
+    byUserId: { type: String, default: null }
+}, { _id: false });
+
+
+const HrRevisionSchema = new mongoose.Schema({
+    required: { type: Boolean, default: false, index: true },
+    note:     { type: String, default: "" },
+    at:       { type: Date,   default: null },
+    byUserId: { type: String, default: null }
+}, { _id: false });
+
 const PerformanceRecordSchema = new mongoose.Schema({
     sid:  { type: Number, ref: 'Salesman', required: true },
     year: { type: Number, required: true },
 
-    totalSales:           { type: Number, required: true },
+    totalSales:            { type: Number, required: true },
     customerSatisfaction:  { type: Number, default: null },
 
     // Social wird NICHT initialisiert → HR/CEO tragen später per UI ein
@@ -45,13 +61,17 @@ const PerformanceRecordSchema = new mongoose.Schema({
     ceoApproval: { type: ApprovalInfoSchema, default: undefined },
     socialEntry: { type: SocialEntryInfoSchema, default: undefined },
 
-    // OrangeHRM-Sync-Metadaten (Push erst nach CEO-Approve; wir pushen TOTAL)
+    // OrangeHRM-Sync-Metadaten (Push erst nach CEO-Approve + Salesman-Akzeptanz)
     orangeHrm: {
         lastPushedAt:     { type: Date, default: null },
         lastPushedAmount: { type: Number, default: null },
         lastPushStatus:   { type: String, enum: ['NONE','SUCCESS','FAILED'], default: 'NONE' },
         lastPushResponse: { type: mongoose.Schema.Types.Mixed, default: null }
     },
+
+    /** NEU (additiv) */
+    salesmanConfirmation: { type: SalesmanConfirmationSchema, default: () => ({}) },
+    hrRevision:           { type: HrRevisionSchema,           default: () => ({}) },
 
     createdAt: { type: Date, default: Date.now },
 }, {
@@ -67,15 +87,15 @@ PerformanceRecordSchema.virtual('pendingTotal').get(function() {
     return Number(social) + Number(sales);
 });
 
-// Validierungs-Guard vor Approve
+// Validierungs-Guard vor Approve (BEIBEHALTEN)
 PerformanceRecordSchema.pre('validate', function(next) {
     if (this.stage === 'APPROVED' && (this.customerSatisfaction == null)) {
-           return next(new Error('Cannot approve: customerSatisfaction is null.'));
+        return next(new Error('Cannot approve: customerSatisfaction is null.'));
     }
     next();
 });
 
-// abgeleitetes Flag & Approved-Snapshot setzen
+// abgeleitetes Flag & Approved-Snapshot setzen (BEIBEHALTEN)
 PerformanceRecordSchema.pre('save', function(next) {
     this.approved = this.stage === 'APPROVED';
     if (this.stage === 'APPROVED' && (this.totalBonus == null)) {
