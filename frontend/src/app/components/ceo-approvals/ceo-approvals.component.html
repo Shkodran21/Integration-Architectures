@@ -1,0 +1,66 @@
+<div class="page">
+    <h2>CEO: Pending Approvals</h2>
+
+    <div class="controls">
+        <label>
+            Jahr:
+            <input type="number" [(ngModel)]="year" (change)="load()" (keyup.enter)="load()">
+        </label>
+
+        <label style="margin-left: 1rem;">
+            <input type="checkbox" [(ngModel)]="showApproved" (change)="load()">
+            Approved anzeigen (für Re-Push)
+        </label>
+
+        <button (click)="load()" [disabled]="loading">Neu laden</button>
+    </div>
+
+    <p *ngIf="loading">Lade…</p>
+    <p *ngIf="error" class="error">{{ error }}</p>
+    <p *ngIf="info" class="info">{{ info }}</p>
+
+    <!-- Pending -->
+    <table class="simple" *ngIf="!loading && items.length">
+        <thead>
+        <tr>
+            <th>SID</th><th>Jahr</th><th>Sales</th><th>Social</th><th>Pending Total</th><th>Remarks</th><th>Aktion</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let r of items">
+            <td>{{ r.sid }}</td>
+            <td>{{ r.year }}</td>
+            <td>{{ r.bonusFromSales ?? '-' }}</td>
+            <td>{{ r.bonusFromSatisfaction ?? '-' }}</td>
+            <td>{{ r.pendingTotal ?? ((r.bonusFromSales||0) + (r.bonusFromSatisfaction||0)) }}</td>
+            <td>{{ r.remarks || '-' }}</td>
+            <td><button (click)="approve(r)" [disabled]="loading">Approve</button></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p *ngIf="!loading && !items.length">Keine Pending-Einträge gefunden.</p>
+
+    <!-- Approved (optional) -->
+    <div *ngIf="!loading && showApproved">
+        <h3>Approved (für Re-Push)</h3>
+        <table class="simple" *ngIf="approved.length">
+            <thead>
+            <tr>
+                <th>SID</th><th>Jahr</th><th>Sales</th><th>Social</th><th>Total</th><th>Aktion</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let r of approved">
+                <td>{{ r.sid }}</td>
+                <td>{{ r.year }}</td>
+                <td>{{ r.bonusFromSales ?? '-' }}</td>
+                <td>{{ r.bonusFromSatisfaction ?? '-' }}</td>
+                <td>{{ (r.bonusFromSales||0) + (r.bonusFromSatisfaction||0) }}</td>
+                <td><button (click)="repush(r)" [disabled]="loading">Re-Push</button></td>
+            </tr>
+            </tbody>
+        </table>
+        <p *ngIf="!approved.length">Keine Approved-Einträge ({{year}}).</p>
+    </div>
+</div>

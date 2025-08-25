@@ -1,0 +1,32 @@
+<div class="page">
+    <h2>Meine Boni</h2>
+
+    <button (click)="load()" [disabled]="loading">Aktualisieren</button>
+    <p *ngIf="loading">Lade…</p>
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <table class="simple" *ngIf="!loading && rows.length">
+        <thead>
+        <tr>
+            <th>Jahr</th>
+            <th>Stage</th>
+            <th>Sales</th>
+            <th>Social</th>
+            <th>Summe</th>
+            <th>Bemerkung</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let r of rows">
+            <td>{{ r.year }}</td>
+            <td>{{ r.stage }}</td>
+            <td>{{ r.bonusFromSales ?? '-' }}</td>
+            <td>{{ r.bonusFromSatisfaction ?? '-' }}</td>
+            <td>{{ total(r) }}</td>
+            <td>{{ r.remarks || '-' }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p *ngIf="!loading && !rows.length">Noch keine Einträge.</p>
+</div>
