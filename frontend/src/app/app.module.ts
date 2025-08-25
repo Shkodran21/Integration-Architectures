@@ -19,6 +19,22 @@ import { ExamplePageComponent } from './pages/example-page/example-page.componen
 import { NotFoundPageComponent } from './pages/not-found-page/not-found-page.component';
 import {MatTableModule} from '@angular/material/table';
 
+import { HrDashboardComponent } from './pages/hr-dashboard/hr-dashboard.component';
+import { CeoApprovalsComponent } from './components/ceo-approvals/ceo-approvals.component';
+import { SalesMyBonusComponent } from './pages/sales-my-bonus/sales-my-bonus.component';
+import {MatSelectModule} from "@angular/material/select";
+import {MatFormFieldModule} from "@angular/material/form-field";
+import {MatSnackBarModule} from "@angular/material/snack-bar";
+import {MatProgressBarModule} from "@angular/material/progress-bar";
+
+import { MatDialogModule } from '@angular/material/dialog';
+import { AdminSetupComponent } from './pages/admin-setup/admin-setup.component';
+import { OrderDetailsDialogComponent } from './components/order-details-dialog/order-details-dialog.component';
+
+import { MyBonusComponent } from './components/my-bonus/my-bonus.component';
+
+
+
 @NgModule({
     declarations: [
         AppComponent,
@@ -27,7 +43,15 @@ import {MatTableModule} from '@angular/material/table';
         LandingPageComponent,
         MenuBarComponent,
         ExamplePageComponent,
-        NotFoundPageComponent
+        NotFoundPageComponent,
+
+        HrDashboardComponent,
+        CeoApprovalsComponent,
+        SalesMyBonusComponent,
+        MyBonusComponent,
+
+        AdminSetupComponent,
+        OrderDetailsDialogComponent
     ],
     imports: [
         BrowserModule,
@@ -40,9 +64,14 @@ import {MatTableModule} from '@angular/material/table';
         MatCardModule,
         MatToolbarModule,
         MatIconModule,
-        MatTableModule
+        MatTableModule,
+        MatSelectModule,
+        MatFormFieldModule,
+        MatSnackBarModule,
+        MatProgressBarModule,
+        MatDialogModule
     ],
     providers: [],
     bootstrap: [AppComponent]
 })
-export class AppModule { }
+export class AppModule {}
