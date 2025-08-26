@@ -1,0 +1,11 @@
+
+.toolbar .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.kpi { display:flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.kpi strong { font-size: 20px; }
+.kpi.total strong { font-size: 22px; }
+.satisfaction { width: 200px; }
+.remarks { width: 100%; margin-top: 8px; }
+.stage { margin-top: 8px; opacity: .8; }
+table { width: 100%; margin-top: 8px; }
+.footer-actions { margin-top: 12px; display:flex; justify-content: flex-end; }

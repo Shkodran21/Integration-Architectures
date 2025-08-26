@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import {AuthService} from '../../services/auth.service';
-import {Router} from '@angular/router';
-import {User} from '../../models/User';
-import {UserService} from '../../services/user.service';
+import { AuthService } from '../../services/auth.service';
+import { Router } from '@angular/router';
+import { User, getAppRole, AppRole } from '../../models/User';
+import { UserService } from '../../services/user.service';
+
+type MenuButton = { title: string; routerLink: string; roles?: AppRole[] };
 
 @Component({
     selector: 'app-menu-bar',
@@ -10,44 +12,36 @@ import {UserService} from '../../services/user.service';
     styleUrls: ['./menu-bar.component.css']
 })
 export class MenuBarComponent implements OnInit {
+    user: User | null = null;
+    appRole: AppRole = 'OTHER';
 
-    user: User;
+    buttons: MenuButton[] = [
+        { title: 'Welcome',       routerLink: '' },
+        { title: 'Example',       routerLink: 'example' },
+        { title: 'HR Dashboard',  routerLink: 'hr',               roles: ['HR'] },
+        { title: 'CEO Approvals', routerLink: 'ceo/approvals',    roles: ['CEO'] },
+        { title: 'Admin/Setup',   routerLink: 'admin',            roles:    ['HR','CEO'] },
+        { title: 'My Bonus',      routerLink: 'me/bonus',         roles: ['SALES'] },
 
-    /*
-    This array holds the definition of the menu's buttons.
-   */
-    buttons = [
-        {title: 'Welcome', routerLink: ''}, // the tile is the text on the button, the routerLink specifies, where it will navigate
-        {title: 'Example', routerLink: 'example'},
     ];
 
-    /**
-     * The following parameters specify objects, which will be provided by dependency injection
-     *
-     * @param authService
-     * @param router
-     * @param userService
-     */
-    constructor(private authService: AuthService, private router: Router, private userService: UserService) { }
+    constructor(private authService: AuthService, private router: Router, private userService: UserService) {}
 
-    ngOnInit(): void {
-        this.fetchUser();
+    ngOnInit(): void { this.fetchUser(); }
+
+    get visibleButtons(): MenuButton[] {
+        return this.buttons.filter(b => !b.roles || b.roles.includes(this.appRole));
     }
 
-    /**
-     * function which handles clicking the logout button
-     */
-    handleLogout(): void{
+    handleLogout(): void {
         this.authService.logout().subscribe();
-        void this.router.navigate(['login']); // after logout go back to the login-page
+        void this.router.navigate(['login']);
     }
 
-    /**
-     * fetches information about logged-in user
-     */
-    fetchUser(): void{
-        this.userService.getOwnUser().subscribe((user): void => {
-            this.user = user;
+    private fetchUser(): void {
+        this.userService.getOwnUser().subscribe((u): void => {
+            this.user = u;
+            this.appRole = getAppRole(u);
         });
     }
 }
