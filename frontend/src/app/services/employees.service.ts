@@ -20,12 +20,12 @@ export class EmployeesService {
     private base = environment.apiEndpoint + '/api/employees';
     constructor(private http: HttpClient) {}
 
-    /** alle */
+
     listAll(): Observable<Employee[]> {
         return this.http.get<Employee[]>(this.base, { withCredentials: true });
     }
 
-    /** nur Sales */
+
     listSales(): Observable<Employee[]> {
         return this.http.get<Employee[]>(`${this.base}/role/sales`, { withCredentials: true });
     }

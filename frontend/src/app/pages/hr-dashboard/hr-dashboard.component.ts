@@ -199,7 +199,7 @@ export class HrDashboardComponent implements OnInit {
         row.__dirty = true;
     }
 
-    /** ==== Getter für Template, damit keine verbotenen Ausdrücke nötig sind ==== */
+
     get hasDirty(): boolean {
         return this.orders?.some(o => !!o.__dirty) || false;
     }

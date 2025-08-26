@@ -12,7 +12,7 @@ export interface PerformanceRecord {
     customerSatisfaction?: number | null;
     bonusFromSatisfaction?: number;
     totalBonus?: number | null;
-    pendingTotal?: number; // wird serverseitig aggregiert
+    pendingTotal?: number;
     remarks?: string;
     stage?: 'DRAFT' | 'PENDING_CEO' | 'APPROVED';
 }
