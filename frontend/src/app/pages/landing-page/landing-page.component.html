@@ -1,34 +1,70 @@
-<h1>Welcome in the <em>Integration Architectures</em> Template Webapp!</h1>
+<mat-card class="landing">
+    <div class="hero">
+        <mat-icon class="logo">apps</mat-icon>
+        <h1>Integration Architectures</h1>
+        <p class="subtitle">
+            Transparente Bonusberechnung mit klaren Rollen, sauberem Workflow und einfachen Integrationen.
+        </p>
+    </div>
 
-<p>You can add your own content to this page. <br> You will find its files at: <code>frontend/src/app/pages/landing-page/</code></p>
+    <div class="grid">
+        <section class="card">
+            <h3><mat-icon>flag</mat-icon><span>Ziel der Anwendung</span></h3>
+            <p>
+                Die App unterstützt HR, CEO und Sales bei der fairen, nachvollziehbaren Ermittlung von Boni –
+                basierend auf <strong>Sales</strong> und <strong>Social Performance</strong>.
+            </p>
+            <ul>
+                <li>Einheitlicher Prozess statt Excel/Manual.</li>
+                <li>Klare Stages (DRAFT → PENDING_CEO → APPROVED → CONFIRMED/REJECTED).</li>
+                <li>Alle Beteiligten sehen nur, was für sie relevant ist.</li>
+            </ul>
+        </section>
 
-<h2>How to add new pages?</h2>
-<ol>
-  <li>
-    <u>Create a new Component</u>
-    <p>
-      The pages, which are handled by the Angular router, are basically Angular components. So first of all, we need to add a new component.
-      (In IntelliJ, you can simply right-click the target directory and select <em>New > Angular Schematic... > component</em> . Otherwise you can use <a href="https://angular.io/cli">Angular CLI</a> and type <code>ng generate component [component-name]</code>. It will generate a component in the current directory.)<br>
-      To preserve the syntactic structure of this project, you may place this component inside the directory <code>frontend/src/app/pages/</code> .
-    </p>
-  </li>
-  <li>
-    <u>Register Component in the Angular Router</u>
-    <p>
-      After you created your new component, its needs to be registered in the Angular router, to make it accessible via an URL.<br>
-      Please edit <code>frontend/src/app/app.routing.ts</code> to register your component.
-    </p>
-  </li>
-  <li>
-    <u>(Optional) Add Menu-Button</u>
-    <p>
-      The menu-buttons are specified in an array in <code>frontend/src/app/components/menu-bar/menu-bar.component.ts</code> .<br>
-      Simply add your new page there with its path from the router.
-    </p>
-  </li>
-</ol>
+        <section class="card">
+            <h3><mat-icon>groups</mat-icon><span>Rollen</span></h3>
+            <ul class="tight">
+                <li><strong>HR:</strong> Orders pflegen, Social-Score setzen, Remarks verwalten, OpenCRX-Import.</li>
+                <li><strong>CEO:</strong> Bonuspakete prüfen und freigeben (Approve) </li>
+                <li><strong>Sales:</strong> Eigene Boni einsehen, final bestätigen oder begründet ablehnen.</li>
+            </ul>
+        </section>
 
-<h2>Further Information</h2>
+        <section class="card">
+            <h3><mat-icon>account_tree</mat-icon><span>Workflow (Kurz)</span></h3>
+            <ol class="flow">
+                <li>HR erfasst/aktualisiert Daten, setzt Satisfaction und übergibt an CEO.</li>
+                <li>CEO prüft → <em>Approve</em> oder <em>Reject</em>.</li>
+                <li>Sales sieht Ergebnis → <em>Confirm</em> oder <em>Reject</em> mit Grund.</li>
+                <li>Bei Ablehnung passt HR an; CEO gibt erneut frei.</li>
+            </ol>
+        </section>
 
-<p>You can get further information about programming Angular applications, in the <a target="_blank" href="https://angular.io/start">Angular documentation</a>.</p>
-<p>Regarding Express.js you should take look at the official <a target="_blank" href="https://expressjs.com/en/guide/routing.html">guides</a> and <a target="_blank" href="https://expressjs.com/en/4x/api.html">documentation</a>.</p>
+        <section class="card">
+            <h3><mat-icon>integration_instructions</mat-icon><span>Integrationen</span></h3>
+            <ul class="tight">
+                <li><strong>OpenCRX</strong> – Orders & Umsätze importieren.</li>
+                <li><strong>OrangeHRM</strong> – Stammdaten der Sales-Mitarbeiter.</li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h3><mat-icon>insights</mat-icon><span>Was ist möglich?</span></h3>
+            <ul class="tight">
+                <li>Orders bewerten & Bonus pro Order pflegen (HR).</li>
+                <li>Automatische Recalc-Funktion für Sales-Anteil.</li>
+                <li>Remarks/Kommentare für den Freigabeprozess.</li>
+                <li>Rollenbasierte Ansichten mit Status-Badges.</li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h3><mat-icon>info</mat-icon><span>Hinweise</span></h3>
+            <ul class="tight">
+                <li>Zugriff ist rollenbasiert (HR/CEO/Sales).</li>
+                <li>Sitzung via Cookies – bei Problemen neu anmelden.</li>
+                <li>Alle Bezeichnungen folgen euren bestehenden Services & Routen.</li>
+            </ul>
+        </section>
+    </div>
+</mat-card>
