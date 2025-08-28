@@ -1,0 +1,56 @@
+<mat-card class="profile-card">
+    <div class="card-header">
+        <div class="title">
+            <mat-icon>person</mat-icon>
+            <div class="title-text">
+                <h2>Mein Profil</h2>
+                <small>SID {{ me?.sid }}</small>
+            </div>
+        </div>
+
+        <button mat-stroked-button (click)="load()" [disabled]="loading">
+            <mat-icon>refresh</mat-icon>
+            <span>Aktualisieren</span>
+        </button>
+    </div>
+
+    <hr class="divider" />
+
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <div *ngIf="me" class="content">
+        <!-- linke Seite: NUR ANZEIGE (readonly) -->
+        <div class="form-grid">
+            <mat-form-field appearance="outline">
+                <mat-label>Vorname</mat-label>
+                <input matInput [value]="me?.firstName || ''" readonly />
+                <mat-icon matSuffix>badge</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+                <mat-label>Nachname</mat-label>
+                <input matInput [value]="me?.lastName || ''" readonly />
+                <mat-icon matSuffix>badge</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+                <mat-label>E-Mail</mat-label>
+                <input matInput type="email" [value]="me?.email || ''" readonly />
+                <mat-icon matSuffix>alternate_email</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+                <mat-label>Geburtsdatum</mat-label>
+                <input matInput [value]="form.dob || ''" readonly />
+                <mat-icon matSuffix>event</mat-icon>
+            </mat-form-field>
+        </div>
+
+        <!-- rechte Seite: Stammdaten (readonly) -->
+        <div class="meta">
+            <h3>Stammdaten</h3>
+            <div class="meta-row"><span>SID</span><strong>{{ me?.sid }}</strong></div>
+            <div class="meta-row"><span>Job Title</span><strong>{{ me?.jobTitle || '-' }}</strong></div>
+        </div>
+    </div>
+</mat-card>

@@ -14,7 +14,7 @@ import { SalesMyBonusComponent } from './pages/sales-my-bonus/sales-my-bonus.com
 import {MyBonusComponent} from './components/my-bonus/my-bonus.component';
 
 import { AdminSetupComponent } from './pages/admin-setup/admin-setup.component';
-import {MyProfileComponent} from "./pages/my-profile/my-profile.component";
+import {MyProfileComponent} from './pages/my-profile/my-profile.component';
 
 
 
@@ -37,7 +37,7 @@ const routes: Routes = [
     { path: 'me/bonus', component: MyBonusComponent, canActivate: [AuthGuardService, RoleGuardService], data: { roles: ['SALES'] } },
 
 
-    { path: 'admin', component: AdminSetupComponent, canActivate: [AuthGuardService, RoleGuardService], data: { roles: ['HR','CEO'] } },
+    { path: 'admin', component: AdminSetupComponent, canActivate: [AuthGuardService, RoleGuardService], data: { roles: ['HR', 'CEO'] } },
 
 
     { path: 'me', redirectTo: 'me/bonus', pathMatch: 'full' },

@@ -1,0 +1,26 @@
+
+.toolbar .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.kpi { display:flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.kpi strong { font-size: 20px; }
+.kpi.total strong { font-size: 22px; }
+.satisfaction { width: 200px; }
+.remarks { width: 100%; margin-top: 8px; }
+.stage { margin-top: 8px; opacity: .8; }
+table { width: 100%; margin-top: 8px; }
+.footer-actions { margin-top: 12px; display:flex; justify-content: flex-end; }
+.perf-status { margin: 8px 0 12px; }
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.badge--draft     { background: #eef2ff; color: #3730a3; }   /* blau-lila */
+.badge--pending   { background: #fff7e6; color: #8a6d3b; }   /* amber */
+.badge--approved  { background: #e8f5e9; color: #2e7d32; }   /* grün */
+.badge--rejected  { background: #ffebee; color: #c62828; }   /* rot */
+.badge--confirmed { background: #e3f2fd; color: #1565c0; }   /* blau */

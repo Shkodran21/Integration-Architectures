@@ -1,0 +1,70 @@
+<h2 mat-dialog-title>Order-Details</h2>
+
+<mat-dialog-content class="content">
+    <ng-container *ngIf="!loading && !error && details; else state">
+        <div class="grid head">
+            <div class="kv"><span>Order-Nr.</span><b>{{ orderNo || '—' }}</b></div>
+            <div class="kv"><span>Order-ID</span><b>{{ (orderId || details?._id) | slice:-6 }}</b></div>
+            <div class="kv"><span>Datum</span><b>{{ createdAt | date:'dd.MM.yyyy, HH:mm' }}</b></div>
+            <div class="kv"><span>Salesman SID</span><b>{{ sid || '—' }}</b></div>
+            <div class="kv"><span>Kunde</span><b>{{ clientName || '—' }}</b></div>
+            <div class="kv"><span>Rating</span><b>{{ ratingText }}</b></div>
+            <div class="kv"><span>Bonus (€)</span><b>{{ orderBonus | number:'1.0-2' }}</b></div>
+            <div class="kv"><span>Jahr</span><b>{{ year || '—' }}</b></div>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="positions">
+            <h3>Positionen <small>({{ positions.length }})</small></h3>
+
+            <mat-accordion multi *ngIf="positions.length; else noPos">
+                <mat-expansion-panel *ngFor="let p of positions; trackBy: trackByIndex">
+                    <mat-expansion-panel-header>
+                        <div class="row">
+                            <div class="desc">{{ p.productDescription || p.description || 'Position' }}</div>
+                            <div class="nums">
+                                <span class="pill">Menge: {{ toNumber(p.quantity) | number:'1.0-2' }}</span>
+                                <span class="pill">Preis: {{ toNumber(p.pricePerUnit ?? p.unitPrice) | number:'1.2-2' }} €</span>
+                                <span class="pill total">Betrag: {{ posAmount(p) | number:'1.2-2' }} €</span>
+                            </div>
+                        </div>
+                    </mat-expansion-panel-header>
+
+                    <div class="pgrid">
+                        <div class="kv"><span>Artikel/Modell</span><b>{{ p.model || p.sku || '—' }}</b></div>
+                        <div class="kv"><span>Beschreibung</span><b>{{ p.productDescription || p.description || '—' }}</b></div>
+                        <div class="kv"><span>Menge</span><b>{{ toNumber(p.quantity) | number:'1.0-2' }}</b></div>
+                        <div class="kv"><span>Einzelpreis</span><b>{{ toNumber(p.pricePerUnit ?? p.unitPrice) | number:'1.2-2' }} €</b></div>
+                        <div class="kv"><span>Betrag</span><b>{{ posAmount(p) | number:'1.2-2' }} €</b></div>
+                    </div>
+
+                    <details class="raw" *ngIf="hasExtra(p)">
+                        <summary>Weitere Felder</summary>
+                        <pre>{{ p | json }}</pre>
+                    </details>
+                </mat-expansion-panel>
+            </mat-accordion>
+
+            <ng-template #noPos>
+                <p class="muted">Keine Positionen vorhanden.</p>
+            </ng-template>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="totals">
+            <div><span>Positions-Summe</span><b>{{ positionsTotal | number:'1.2-2' }} €</b></div>
+            <div><span>Bonus (Order)</span><b>{{ orderBonus | number:'1.2-2' }} €</b></div>
+        </div>
+    </ng-container>
+
+    <ng-template #state>
+        <p *ngIf="loading">Lade…</p>
+        <p *ngIf="error" class="error">{{ error }}</p>
+    </ng-template>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-stroked-button mat-dialog-close>Schließen</button>
+</mat-dialog-actions>
