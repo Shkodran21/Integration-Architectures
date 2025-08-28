@@ -19,7 +19,7 @@ export class MenuBarComponent implements OnInit {
         { title: 'Welcome',       routerLink: '' },
         { title: 'HR Dashboard',  routerLink: 'hr',            roles: ['HR'] },
         { title: 'CEO Approvals', routerLink: 'ceo/approvals', roles: ['CEO'] },
-        { title: 'Sync',          routerLink: 'admin',         roles: ['HR','CEO'] },
+        { title: 'Sync',          routerLink: 'admin',         roles: ['HR', 'CEO'] },
         { title: 'My Bonus',      routerLink: 'me/bonus',      roles: ['SALES'] },
         { title: 'My Profile',    routerLink: 'me/profile' }
     ];

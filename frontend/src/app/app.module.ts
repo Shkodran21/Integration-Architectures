@@ -18,15 +18,15 @@ import { MenuBarComponent } from './components/menu-bar/menu-bar.component';
 import { ExamplePageComponent } from './pages/example-page/example-page.component';
 import { NotFoundPageComponent } from './pages/not-found-page/not-found-page.component';
 import {MatTableModule} from '@angular/material/table';
-import {MyProfileComponent} from "./pages/my-profile/my-profile.component";
+import {MyProfileComponent} from './pages/my-profile/my-profile.component';
 
 import { HrDashboardComponent } from './pages/hr-dashboard/hr-dashboard.component';
 import { CeoApprovalsComponent } from './components/ceo-approvals/ceo-approvals.component';
 import { SalesMyBonusComponent } from './pages/sales-my-bonus/sales-my-bonus.component';
-import {MatSelectModule} from "@angular/material/select";
-import {MatFormFieldModule} from "@angular/material/form-field";
-import {MatSnackBarModule} from "@angular/material/snack-bar";
-import {MatProgressBarModule} from "@angular/material/progress-bar";
+import {MatSelectModule} from '@angular/material/select';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatSnackBarModule} from '@angular/material/snack-bar';
+import {MatProgressBarModule} from '@angular/material/progress-bar';
 
 import { MatDialogModule } from '@angular/material/dialog';
 import { AdminSetupComponent } from './pages/admin-setup/admin-setup.component';
