@@ -1,0 +1,56 @@
+<div class="page">
+    <h2>Meine Boni</h2>
+
+    <button (click)="load()" [disabled]="loading">Aktualisieren</button>
+    <p *ngIf="loading">Lade…</p>
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <table class="simple" *ngIf="!loading && rows.length">
+        <thead>
+        <tr>
+            <th>Jahr</th>
+            <th>Stage</th>
+            <th>Sales</th>
+            <th>Social</th>
+            <th>Summe</th>
+            <th>Bemerkung</th>
+            <th>Aktion</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr *ngFor="let r of rows">
+            <td>{{ r.year }}</td>
+            <td>{{ r.stage }}</td>
+            <td>{{ (r.bonusFromSales ?? 0) | number:'1.0-2' }}</td>
+            <td>{{ (r.bonusFromSatisfaction ?? 0) | number:'1.0-2' }}</td>
+            <td>{{ total(r) | number:'1.0-2' }}</td>
+            <td>{{ r.remarks || '-' }}</td>
+            <td>
+                <button
+                    mat-flat-button color="primary"
+                    *ngIf="canConfirm(r)"
+                    (click)="confirm(r)"
+                    [disabled]="loading"
+                >
+                    Bestätigen
+                </button>
+
+                <button
+                    mat-button color="warn"
+                    *ngIf="canReject(r)"
+                    (click)="reject(r)"
+                    [disabled]="loading">
+                    Ablehnen
+                </button>
+
+                <span *ngIf="r.stage === 'CONFIRMED'">✓ Bestätigt</span>
+                <span *ngIf="r.stage === 'REJECTED'">✖︎ Abgelehnt</span>
+
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p *ngIf="!loading && !rows.length">Noch keine Einträge.</p>
+</div>

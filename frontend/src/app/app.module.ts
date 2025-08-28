@@ -1,5 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
+import {NgModule, Type} from '@angular/core';
 
 import { AppRouting } from './app.routing';
 import { AppComponent } from './app.component';
@@ -37,46 +37,50 @@ import { MyBonusComponent } from './components/my-bonus/my-bonus.component';
 
 
 
+const DECLARATIONS: Array<Type<any>> = [
+    AppComponent,
+    LoginPageComponent,
+    LoginComponent,
+    LandingPageComponent,
+    MenuBarComponent,
+    ExamplePageComponent,
+    NotFoundPageComponent,
+
+    HrDashboardComponent,
+    CeoApprovalsComponent,
+    SalesMyBonusComponent,
+    MyBonusComponent,
+    MyProfileComponent,
+
+    AdminSetupComponent,
+    OrderDetailsDialogComponent
+]
+
+const IMPORTS: Array<Type<any>> = [
+    MatExpansionModule,
+    MatDividerModule,
+    BrowserModule,
+    AppRouting,
+    FormsModule,
+    HttpClientModule,
+    BrowserAnimationsModule,
+    MatInputModule,
+    MatButtonModule,
+    MatCardModule,
+    MatToolbarModule,
+    MatIconModule,
+    MatTableModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    MatSnackBarModule,
+    MatProgressBarModule,
+    MatDialogModule
+]
+
 @NgModule({
-    declarations: [
-        AppComponent,
-        LoginPageComponent,
-        LoginComponent,
-        LandingPageComponent,
-        MenuBarComponent,
-        ExamplePageComponent,
-        NotFoundPageComponent,
-
-        HrDashboardComponent,
-        CeoApprovalsComponent,
-        SalesMyBonusComponent,
-        MyBonusComponent,
-        MyProfileComponent,
-
-        AdminSetupComponent,
-        OrderDetailsDialogComponent
-    ],
-    imports: [
-        MatExpansionModule,
-        MatDividerModule,
-        BrowserModule,
-        AppRouting,
-        FormsModule,
-        HttpClientModule,
-        BrowserAnimationsModule,
-        MatInputModule,
-        MatButtonModule,
-        MatCardModule,
-        MatToolbarModule,
-        MatIconModule,
-        MatTableModule,
-        MatSelectModule,
-        MatFormFieldModule,
-        MatSnackBarModule,
-        MatProgressBarModule,
-        MatDialogModule
-    ],
-    providers: [],
+    declarations: DECLARATIONS,
+    imports: IMPORTS,
     bootstrap: [AppComponent]
 })
+
 export class AppModule {}

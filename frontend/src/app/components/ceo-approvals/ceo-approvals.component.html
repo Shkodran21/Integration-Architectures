@@ -1,0 +1,94 @@
+<div class="page">
+    <h2>CEO · Pending Approvals <span *ngIf="items?.length" class="badge">{{items.length}} offen</span></h2>
+
+    <div class="card">
+        <div class="controls">
+            <label class="control">
+                <span>Jahr</span>
+                <input type="number" [(ngModel)]="year" (change)="load()" (keyup.enter)="load()">
+            </label>
+
+            <label class="switch">
+                <input type="checkbox" [(ngModel)]="showApproved" (change)="load()">
+                <span>Approved anzeigen (für Re-Push)</span>
+            </label>
+
+            <div class="actions">
+                <button class="btn btn--ghost" (click)="load()" [disabled]="loading">Neu laden</button>
+            </div>
+        </div>
+
+        <div *ngIf="loading" class="loadingbar"></div>
+        <p *ngIf="error" class="error">{{ error }}</p>
+        <p *ngIf="info" class="info">{{ info }}</p>
+
+        <!-- Pending -->
+        <div class="table-wrap" *ngIf="!loading && items?.length">
+            <table class="simple">
+                <thead>
+                <tr>
+                    <th>SID</th>
+                    <th class="num">Jahr</th>
+                    <th class="num">Sales</th>
+                    <th class="num">Social</th>
+                    <th class="num">Pending&nbsp;Total</th>
+                    <th>Remarks</th>
+                    <th class="num">Aktion</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr *ngFor="let r of items; trackBy: trackBySidYear">
+                    <td>{{ r.sid }}</td>
+                    <td class="num">{{ r.year }}</td>
+                    <td class="num">{{ (r.bonusFromSales ?? 0) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="num">{{ (r.bonusFromSatisfaction ?? 0) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="num">{{ (r.pendingTotal ?? ((r.bonusFromSales||0) + (r.bonusFromSatisfaction||0))) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td>{{ r.remarks || '—' }}</td>
+                    <td class="num">
+                        <button class="btn" (click)="approve(r)" [disabled]="loading">Approve</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p *ngIf="!loading && (!items || !items.length)" class="empty">Keine Pending-Einträge gefunden.</p>
+    </div>
+
+    <!-- Approved (optional) -->
+    <div class="card" *ngIf="!loading && showApproved" style="margin-top:16px;">
+        <div class="meta">
+            <h3 style="margin:0;">Approved (für Re-Push)</h3>
+            <span class="badge" *ngIf="approved?.length">{{approved.length}} Einträge</span>
+        </div>
+
+        <div class="table-wrap" *ngIf="approved?.length">
+            <table class="simple">
+                <thead>
+                <tr>
+                    <th>SID</th>
+                    <th class="num">Jahr</th>
+                    <th class="num">Sales</th>
+                    <th class="num">Social</th>
+                    <th class="num">Total</th>
+                    <th class="num">Aktion</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr *ngFor="let r of approved; trackBy: trackBySidYear">
+                    <td>{{ r.sid }}</td>
+                    <td class="num">{{ r.year }}</td>
+                    <td class="num">{{ (r.bonusFromSales ?? 0) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="num">{{ (r.bonusFromSatisfaction ?? 0) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="num">{{ ((r.bonusFromSales||0) + (r.bonusFromSatisfaction||0)) | currency:'EUR':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="num">
+                        <button class="btn btn--ghost" (click)="repush(r)" [disabled]="loading">Re-Push</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="empty" *ngIf="!approved?.length">Keine Approved-Einträge ({{year}}).</p>
+    </div>
+</div>
